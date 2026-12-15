@@ -1,0 +1,15 @@
+# Datos personales y runtime (se generan al usar la app)
+data/
+*.log
+*.err
+
+# Config local (usa config.example.json como base)
+config.json
+
+# Windows / entorno
+Thumbs.db
+.DS_Store
+
+# Wrangler / cache local
+.wrangler/
+node_modules/

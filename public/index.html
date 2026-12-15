@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniCalendario</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+</head>
+<body>
+
+<div class="app">
+  <aside class="lateral">
+    <div class="marca">
+      <span class="marca-icono">🎓</span>
+      <div>
+        <strong>UniCalendario</strong>
+        <small id="marca-sub">Universidad de Almería</small>
+      </div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <button class="menu-item" data-vista="calendario"><span>▦</span> Calendario</button>
+      <button class="menu-item" data-vista="hoy"><span>◔</span> Hoy</button>
+      <button class="menu-item" data-vista="metas"><span>◉</span> Metas</button>
+      <button class="menu-item" data-vista="tareas"><span>✓</span> Asignaturas</button>
+      <button class="menu-item" data-vista="progreso"><span>▤</span> Progreso</button>
+      <button class="menu-item" data-vista="ajustes"><span>⚙</span> Ajustes</button>
+    </nav>
+
+    <div class="lateral-barrita" id="barrita-asignaturas"></div>
+
+    <div class="lateral-pie">
+      <div class="mini-progreso">
+        <div class="mini-cabecera">
+          <span>Progreso global</span>
+          <strong id="mini-valor">0%</strong>
+        </div>
+        <div class="barra"><div class="barra-relleno" id="mini-barra" style="width:0%"></div></div>
+        <small id="mini-detalle">0 de 0 tareas</small>
+      </div>
+      <div class="lateral-acciones">
+        <button class="btn-lateral" id="btn-buscar" title="Buscar tareas, clases y asignaturas (Ctrl+K)">⌕ Buscar</button>
+        <button class="btn-lateral" id="btn-enfoque" title="Temporizador de concentración">◷ Enfoque</button>
+      </div>
+      <button class="btn-refrescar" id="btn-refrescar" title="Volver a descargar el horario y Google Calendar">↻ Refrescar</button>
+      <small class="estado-fuente" id="estado-fuente"></small>
+    </div>
+  </aside>
+
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1 id="titulo-vista">Hoy</h1>
+        <p id="subtitulo-vista"></p>
+      </div>
+      <div class="cabecera-acciones" id="cabecera-acciones"></div>
+    </header>
+
+    <div class="vistas">
+      <section class="vista activa" id="vista-calendario"></section>
+      <section class="vista" id="vista-hoy"></section>
+      <section class="vista" id="vista-metas"></section>
+      <section class="vista" id="vista-tareas"></section>
+      <section class="vista" id="vista-progreso"></section>
+      <section class="vista" id="vista-ajustes"></section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-fondo" id="modal-fondo" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="modal-titulo"></h2>
+    <form id="modal-form"></form>
+    <div class="modal-pie">
+      <button type="button" class="btn btn-peligro" id="modal-borrar" hidden>Borrar</button>
+      <span class="espacio"></span>
+      <button type="button" class="btn" id="modal-cancelar">Cancelar</button>
+      <button type="submit" form="modal-form" class="btn btn-primario" id="modal-guardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="avisos" id="avisos"></div>
+
+<div class="modal-fondo" id="confirm-fondo" hidden>
+  <div class="modal modal-pequena" role="alertdialog" aria-modal="true" aria-labelledby="confirm-titulo">
+    <h2 id="confirm-titulo"></h2>
+    <div id="confirm-texto" class="confirm-texto"></div>
+    <div class="modal-pie">
+      <span class="espacio"></span>
+      <button type="button" class="btn" id="confirm-no">Cancelar</button>
+      <button type="button" class="btn btn-peligro" id="confirm-si">Sí, para siempre</button>
+    </div>
+  </div>
+</div>
+
+<script id="datos-iniciales" type="application/json"></script>
+<script src="/app.js"></script>
+</body>
+</html>
