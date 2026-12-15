@@ -1,6 +1,6 @@
 {
   "name": "unicalender",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Calendario personalizable para organizar asignaturas, horarios, estudio y rutina semanal.",
   "private": false,
   "license": "MIT",
@@ -9,9 +9,26 @@
   "scripts": {
     "start": "node server/index.js --launch",
     "start:server": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "setup": "node scripts/setup.js"
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "homepage": "https://github.com/SergioLopezSoler/UniCalender",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SergioLopezSoler/UniCalender.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SergioLopezSoler/UniCalender/issues"
+  },
+  "keywords": [
+    "calendar",
+    "universidad",
+    "horario",
+    "estudio",
+    "nodejs",
+    "javascript"
+  ]
 }

@@ -590,6 +590,11 @@ const TITULOS = {
 
 function pintarCabecera() {
   const [titulo, sub] = TITULOS[estado.vista];
+  const marcaSub = $('#marca-sub');
+  if (marcaSub) {
+    const nombre = estado.datos?.config?.institucion;
+    marcaSub.textContent = nombre ? String(nombre) : 'Tu calendario';
+  }
   $('#titulo-vista').textContent = titulo;
   $('#subtitulo-vista').textContent = estado.vista === 'hoy' ? capitalizar(fmtFecha(Date.now())) : sub;
 

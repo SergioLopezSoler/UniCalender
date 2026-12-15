@@ -34,6 +34,7 @@ const ASIGNATURAS_POR_DEFECTO = [
 
 function configPorDefecto() {
   return {
+    institucion: '',
     puerto: 4271,
     modoVentana: 'app',
     navegador: '',
@@ -51,7 +52,7 @@ function configPorDefecto() {
     // Vacio = no configurado (solo accesible en localhost). Se genera con
     // `node server/index.js --token`.
     tokenAcceso: '',
-        // Sin asignaturas por defecto: el usuario las crea desde la app.
+    // Sin asignaturas por defecto: el usuario las crea desde la app.
     asignaturas: [],
   };
 }

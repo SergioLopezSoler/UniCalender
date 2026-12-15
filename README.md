@@ -1,6 +1,6 @@
 # UniCalender
 
-Calendario local y personalizable para organizar tu semana: asignaturas, horario, estudio, metas y rutina personal en un solo sitio.
+Calendario local y personalizable para organizar tu semana: asignaturas, horarios, estudio, metas y rutina personal en un solo sitio.
 
 > Proyecto personal publicado como **open source** para que cualquiera pueda descargarlo, adaptarlo y usarlo con sus propios datos.
 
@@ -12,14 +12,14 @@ Nació como una herramienta personal para organizar horarios de universidad y se
 
 ## Funciones
 
-- **Calendario semanal** con vista clara de lo que tienes cada día.
+- **Calendario semanal, mensual y anual** con vista clara de lo que tienes cada día.
 - **Asignaturas personalizables**: nombre, color, semestre y temas/partes.
 - **Seguimiento de estudio**: horas, metas semanales y progreso por asignatura.
-- **Tareas y notas** para organizar el trabajo pendiente.
+- **Tareas, exámenes y notas** para organizar el trabajo pendiente.
 - **Gimnasio / rutina semanal**: bloques horarios configurables por día y por semana.
 - **Importación por iCal** (opcional): conecta una URL pública de horario (por ejemplo UAL) o un calendario de Google por URL iCal.
 - **Instantánea móvil de solo lectura** (opcional): publica una vista para consultar desde el móvil.
-- **100% local por defecto**: tus datos se guardan en tu máquina.
+- **100 % local por defecto**: tus datos se guardan en tu máquina.
 
 ## Tecnologías
 
@@ -36,33 +36,41 @@ No hace falta instalar paquetes npm: el proyecto no usa dependencias externas.
 
 ## Inicio rápido
 
-1. Clona el repositorio:
-   ```bash
-   git clone https://github.com/SergioLopezSoler/UniCalender.git
-   cd UniCalender
-   ```
-2. (Opcional) Crea tu configuración local:
-   ```bash
-   cp config.example.json config.json
-   ```
-   En Windows PowerShell:
-   ```powershell
-   Copy-Item config.example.json config.json
-   ```
-3. Inicia la aplicación:
+### Opción A: descargar el ZIP (lo más fácil)
+
+1. Descarga el código desde el botón verde **Code** de GitHub → **Download ZIP**, o directamente:
+   https://github.com/SergioLopezSoler/UniCalender/archive/refs/heads/main.zip
+2. Descomprime la carpeta.
+3. Instala [Node.js](https://nodejs.org/) 18 o superior.
+4. Entra en la carpeta descomprimida y ejecuta:
+
    ```bash
    npm start
    ```
-   O directamente:
-   ```bash
-   node server/index.js --launch
-   ```
-4. Abre en el navegador:
-   ```
-   http://localhost:4271
-   ```
 
-Al arrancar, la app crea la carpeta `data/` localmente para guardar tu estado. **`data/` y `config.json` están ignorados por git** para evitar subir información personal.
+   En Windows también puedes ejecutar `iniciar.ps1` con PowerShell.
+
+5. Abre en el navegador: http://localhost:4271
+
+### Opción B: clonar con Git
+
+```bash
+git clone https://github.com/SergioLopezSoler/UniCalender.git
+cd UniCalender
+npm start
+```
+
+### Configuración inicial asistida
+
+```bash
+npm run setup
+```
+
+El asistente crea `data/config.json` con tu institución, puerto, zona horaria, meta de horas y feeds iCal opcionales. No sobrescribe nada sin preguntar.
+
+> Nota: la app lee la configuración desde `data/config.json`. `config.example.json` es solo una plantilla de referencia.
+
+Al arrancar, la app crea la carpeta `data/` para guardar tu estado. **`data/` y `config.json` están ignorados por git** para evitar subir información personal.
 
 ## Personalización
 
@@ -76,10 +84,11 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 
 ### Ejemplo de configuración
 
-`config.example.json` incluye una base limpia:
+`config.example.json` incluye una base limpia; `institucion` permite poner el nombre de tu centro en la cabecera (por defecto se ve "Tu calendario"):
 
 ```json
 {
+  "institucion": "",
   "puerto": 4271,
   "modoVentana": "app",
   "navegador": "",
@@ -99,6 +108,7 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 - `npm start` — inicia y abre la app.
 - `npm run start:server` — inicia solo el servidor.
 - `npm test` — ejecuta los tests.
+- `npm run setup` — asistente de configuración inicial.
 
 En Windows también hay scripts de conveniencia: `iniciar.ps1`, `iniciar-oculto.vbs` e instaladores para inicio automático.
 
@@ -109,6 +119,7 @@ UniCalender/
 ├── server/          # Backend Node.js (API, feeds iCal, planificación, avisos, store)
 ├── public/          # Frontend (HTML, CSS, JS)
 ├── test/            # Tests (node:test)
+├── scripts/         # Asistente de configuración
 ├── config.example.json
 ├── package.json
 └── README.md
@@ -123,7 +134,9 @@ UniCalender/
 
 ## Mejoras previstas
 
-- [ ] Asistente de configuración inicial (onboarding).
+- [x] Guía clara de descarga y arranque desde ZIP.
+- [x] Configuración inicial asistida.
+- [ ] Asistente web de configuración inicial (onboarding dentro de la app).
 - [ ] Importar/exportar configuración y datos (JSON).
 - [ ] Modo demo con datos ficticios.
 - [ ] Más opciones de personalización de bloques/rutinas.
