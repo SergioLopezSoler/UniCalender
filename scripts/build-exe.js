@@ -2,14 +2,15 @@
 'use strict';
 
 /**
- * Construye UniCalender.exe para Windows (Node SEA + assets embebidos).
+ * Construye UniCalender para Windows:
+ *   - dist/UniCalender.Server.exe  (Node SEA, backend local con assets embebidos)
+ *   - dist/UniCalender.exe         (host de escritorio WebView2)
  *
- * Requisitos de build: Node 20+ y npx disponible (descarga esbuild/postject).
- * No añade dependencias de runtime: el ejecutable lleva Node embebido.
+ * Requisitos: Node 20+, npx, y .NET 8 SDK (para el host de escritorio).
  *
  * Uso:
  *   node scripts/build-exe.js
- *   node scripts/build-exe.js --out dist/UniCalender.exe
+ *   node scripts/build-exe.js --solo-servidor
  */
 
 const fs = require('node:fs');
@@ -19,10 +20,8 @@ const { execFileSync } = require('node:child_process');
 const raiz = path.resolve(__dirname, '..');
 const dist = path.join(raiz, 'dist');
 const tmp = path.join(dist, 'tmp-sea');
-const out = (() => {
-  const i = process.argv.indexOf('--out');
-  return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : path.join(dist, 'UniCalender.exe');
-})();
+const soloServidor = process.argv.includes('--solo-servidor');
+const serverOut = path.join(dist, 'UniCalender.Server.exe');
 
 function run(cmd, args, opts = {}) {
   console.log('>', [cmd, ...args].join(' '));
@@ -40,20 +39,18 @@ function leerVersionNodeMayor() {
   return m ? Number(m[1]) : 0;
 }
 
-function main() {
-  if (process.platform !== 'win32') {
-    console.error('Este script de build genera el .exe de Windows. Ejecútalo en Windows.');
-    process.exit(1);
+function dotnetBin() {
+  if (process.env.DOTNET_ROOT) {
+    const candidato = path.join(process.env.DOTNET_ROOT, process.platform === 'win32' ? 'dotnet.exe' : 'dotnet');
+    if (fs.existsSync(candidato)) return candidato;
   }
-  if (leerVersionNodeMayor() < 20) {
-    console.error(`Se necesita Node 20+ para generar el ejecutable (detectado ${process.version}).`);
-    process.exit(1);
-  }
+  return 'dotnet';
+}
 
+function buildServidor() {
   fs.mkdirSync(tmp, { recursive: true });
-  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.mkdirSync(dist, { recursive: true });
 
-  const entrada = path.join(raiz, 'server', 'index.js');
   const bundle = path.join(tmp, 'bundle.cjs');
   const blob = path.join(tmp, 'sea-prep.blob');
   const configSea = path.join(tmp, 'sea-config.json');
@@ -90,10 +87,10 @@ function main() {
   run(process.execPath, ['--experimental-sea-config', path.relative(raiz, configSea)]);
 
   // 4) Copiar el binario de Node y inyectar el blob.
-  fs.copyFileSync(process.execPath, out);
+  fs.copyFileSync(process.execPath, serverOut);
   // Quitar la firma para poder inyectar (Windows); si falla, seguimos.
   try {
-    run('signtool', ['remove', '/s', out]);
+    run('signtool', ['remove', '/s', serverOut]);
   } catch {
     console.log('(signtool no disponible; se continúa sin quitar firma)');
   }
@@ -102,7 +99,7 @@ function main() {
   run(npx, [
     '--yes',
     'postject@1.0.0-alpha.6',
-    out,
+    serverOut,
     'NODE_SEA_BLOB',
     blob,
     '--sentinel-fuse',
@@ -110,8 +107,62 @@ function main() {
     '--overwrite',
   ]);
 
-  const tamano = (fs.statSync(out).size / 1024 / 1024).toFixed(1);
-  console.log(`\nListo: ${out} (${tamano} MB)`);
+  const tamano = (fs.statSync(serverOut).size / 1024 / 1024).toFixed(1);
+  console.log(`\nServidor listo: ${serverOut} (${tamano} MB)`);
+}
+
+function buildDesktop() {
+  const dotnet = dotnetBin();
+  const proyecto = path.join(raiz, 'desktop', 'UniCalender.Desktop.csproj');
+  const publishDir = path.join(dist, 'desktop-publish');
+  fs.mkdirSync(publishDir, { recursive: true });
+
+  run(dotnet, [
+    'publish',
+    proyecto,
+    '-c', 'Release',
+    '-r', 'win-x64',
+    '--self-contained', 'true',
+    '-p:PublishSingleFile=true',
+    '-p:IncludeNativeLibrariesForSelfExtract=true',
+    '-p:EnableCompressionInSingleFile=true',
+    '-o', publishDir,
+  ]);
+
+  const generado = path.join(publishDir, 'UniCalender.exe');
+  const destino = path.join(dist, 'UniCalender.exe');
+  if (!fs.existsSync(generado)) {
+    throw new Error(`No se encontró el ejecutable de escritorio en ${generado}`);
+  }
+  fs.copyFileSync(generado, destino);
+
+  // Limpiar publicación intermedia para no dejar ruido.
+  fs.rmSync(publishDir, { recursive: true, force: true });
+
+  const tamano = (fs.statSync(destino).size / 1024 / 1024).toFixed(1);
+  console.log(`\nEscritorio listo: ${destino} (${tamano} MB)`);
+}
+
+function main() {
+  if (process.platform !== 'win32') {
+    console.error('Este script de build genera la app de Windows. Ejecútalo en Windows.');
+    process.exit(1);
+  }
+  if (leerVersionNodeMayor() < 20) {
+    console.error(`Se necesita Node 20+ para generar el ejecutable (detectado ${process.version}).`);
+    process.exit(1);
+  }
+
+  buildServidor();
+  if (!soloServidor) {
+    buildDesktop();
+  }
+
+  console.log('\nListo. Archivos en dist/:');
+  for (const nombre of ['UniCalender.exe', 'UniCalender.Server.exe']) {
+    const p = path.join(dist, nombre);
+    if (fs.existsSync(p)) console.log(` - ${nombre} (${(fs.statSync(p).size / 1024 / 1024).toFixed(1)} MB)`);
+  }
   console.log('Datos del usuario: %APPDATA%\\UniCalender (o carpeta data\\ junto al exe para modo portable).');
 }
 

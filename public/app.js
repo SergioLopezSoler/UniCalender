@@ -2,11 +2,6 @@
 
 const ZONA = 'Europe/Madrid';
 
-// Cuando app.js se incrusta en una instantánea autocontenida (móvil), el HTML
-// deja esta bandera puesta: los datos vienen metidos en el propio fichero y no
-// se edita nada (ni se habla con /api/).
-const SOLO_LECTURA = Boolean(globalThis.__MODO_SOLO_LECTURA__);
-
 const estado = {
   datos: null,
   vista: 'calendario',
@@ -288,7 +283,6 @@ function aviso(mensaje, tipo = '', accion = null) {
 }
 
 async function api(ruta, opciones = {}) {
-  if (SOLO_LECTURA) throw new Error('Estás en modo solo lectura');
   const respuesta = await fetch(ruta, {
     headers: { 'Content-Type': 'application/json' },
     ...opciones,
@@ -393,17 +387,6 @@ function idAleatorioJs() {
 /* ------------------------------------------------------------------ datos */
 
 async function cargar(silencioso = false) {
-  // En una instantánea los datos van dentro del propio HTML: se leen de ahí y
-  // nunca se pide nada por red.
-  if (SOLO_LECTURA) {
-    try {
-      const bruto = document.getElementById('datos-iniciales');
-      aplicarDatos(JSON.parse(bruto.textContent));
-    } catch {
-      if (!silencioso) aviso('No se pudieron leer los datos de la instantánea', 'error');
-    }
-    return;
-  }
   try {
     aplicarDatos(await api('/api/estado'));
   } catch (error) {
@@ -412,7 +395,6 @@ async function cargar(silencioso = false) {
 }
 
 /** Vuelca los datos descargados en el estado y repinta la pantalla. */
-/** Carga de arranque: en la instantánea lee lo incrustado; en la app pide /api/estado. */
 async function cargarSiVale(silencioso = false) {
   await cargar(silencioso);
 }
@@ -520,63 +502,6 @@ function pintar() {
   pintarBloc();
   pintarBotonPanel();
   actualizarBotonEnfoque();
-  if (SOLO_LECTURA) apagarEdicion();
-}
-
-// Botones de edición que se ocultan en una instantánea de solo lectura. El
-// candado de verdad está en api(), que rechaza cualquier escritura; esto es solo
-// para que la pantalla no ofrezca botones que no hacen nada.
-const SELECTORES_EDICION = [
-  '#btn-refrescar',
-  '#sembrar',
-  '#btn-anadir',
-  '#btn-anadir-menu',
-  '#nuevo-objetivo',
-  '#nueva-meta',
-  '#colocar-pendientes',
-  '#plan-estudio',
-  '#n-nuevo-criterio',
-  '#n-ver-plan',
-  '#o-ver-plan',
-  '#o-quitar-plan',
-  '#gim-hoy',
-  '#sem-hoy',
-  '#mes-hoy',
-  '#an-hoy',
-  '#nueva-asignatura',
-  '#guardar-ical',
-  '#guardar-comportamiento',
-  '#exportar',
-  '#importar',
-  '#sembrar2',
-  '#limpiar-plantillas',
-  '[data-editar]',
-  '[data-editar-objetivo]',
-  '[data-borrar]',
-  '[data-alternar]',
-  '[data-notas]',
-  '[data-quitar-gim]',
-  '[data-restaurar]',
-  '[data-horas-duracion]',
-  '[data-meta-preset]',
-  '[data-horas-modo]',
-  '[data-descanso]',
-  '[data-al-lunes]',
-  '[data-ignorar]',
-  '[data-asistencia]',
-  '[data-bloc-borrar]',
-  '[data-bloc-flotar]',
-  '[data-bloc-anclar]',
-  '[data-bloc-nueva]',
-];
-
-function apagarEdicion() {
-  const refrescar = $('#btn-refrescar');
-  if (refrescar) refrescar.hidden = true;
-  if (typeof document !== 'undefined' && document.body) document.body.classList.add('solo-lectura');
-  $$(SELECTORES_EDICION.join(',')).forEach((el) => {
-    el.hidden = true;
-  });
 }
 
 const TITULOS = {
@@ -599,10 +524,6 @@ function pintarCabecera() {
   $('#subtitulo-vista').textContent = estado.vista === 'hoy' ? capitalizar(fmtFecha(Date.now())) : sub;
 
   const acciones = $('#cabecera-acciones');
-  if (SOLO_LECTURA) {
-    acciones.innerHTML = '<span class="etiqueta-solo-lectura">Solo lectura</span>';
-    return;
-  }
   if (estado.vista === 'tareas' || estado.vista === 'hoy' || estado.vista === 'calendario') {
     // El CTA de sembrar solo aparece cuando aun no hay nada: despues, el
     // acceso al horario vive en Ajustes ("Regenerar desde el horario").
@@ -749,7 +670,7 @@ function pintarHoy() {
     </div>
 
     <div class="seccion" style="margin-top:24px">
-      <h2>✎ Tareas de hoy <small>${tareasHoy.length}</small>${SOLO_LECTURA ? '' : ' <button type="button" class="btn btn-mini" data-cierre-dia>☾ Cerrar el día</button>'}</h2>
+      <h2>✎ Tareas de hoy <small>${tareasHoy.length}</small> <button type="button" class="btn btn-mini" data-cierre-dia>☾ Cerrar el día</button></h2>
       <div class="lista-tareas">${tareasHoy.length ? tareasHoy.map(filaTarea).join('') : '<div class="vacio"><span>✓</span>Sin tareas para hoy. Añade una con el botón de arriba.</div>'}</div>
     </div>
 
@@ -1132,11 +1053,7 @@ function pintarEnfoque() {
       <button type="button" class="btn btn-primario" id="enfoque-toggle" data-enfoque-toggle>${boton}</button>
       <button type="button" class="btn" data-enfoque-reiniciar>Reiniciar</button>
     </div>
-    ${
-      SOLO_LECTURA
-        ? ''
-        : `<label class="enfoque-check"><input type="checkbox" id="enfoque-hecha" ${e.alTerminarHecha ? 'checked' : ''}> Marcar la tarea elegida al terminar</label>`
-    }
+    <label class="enfoque-check"><input type="checkbox" id="enfoque-hecha" ${e.alTerminarHecha ? 'checked' : ''}> Marcar la tarea elegida al terminar</label>
     <small class="pista">Hoy llevas ${leerEnfoqueHoy()} min de concentración · ${e.completadas} ${e.completadas === 1 ? 'sesión' : 'sesiones'} en esta ventana.</small>
   `;
 
@@ -2077,7 +1994,6 @@ async function colocarPendientesCalendario() {
  * el aviso permite deshacer con las fechas originales.
  */
 async function abrirCierreDia() {
-  if (SOLO_LECTURA) return;
   let preview;
   try {
     preview = await api('/api/cierre-dia', { method: 'POST', cuerpo: { fecha: hoyClave(), simular: true } });
@@ -5702,7 +5618,6 @@ function confirmar({ titulo, texto, boton = 'Sí, para siempre', peligro = true 
 }
 
 function abrirModal({ titulo, campos, alEnviar, alBorrar, textoBorrar = 'Borrar', sinGuardar = false, soloVista = false, ancha = false, alMontar = null }) {
-  if (SOLO_LECTURA) return;
   estado.modal = alBorrar;
   $('#modal-titulo').textContent = titulo;
   $('#modal-form').innerHTML = campos;
@@ -6709,13 +6624,11 @@ function comandosDisponibles() {
     { icono: '◷', etiqueta: 'Abrir modo enfoque', detalle: 'Temporizador de concentración', accion: abrirEnfoque },
     { icono: '↻', etiqueta: 'Refrescar horario', detalle: 'Volver a descargar UAL y Google', accion: () => { const b = $('#btn-refrescar'); if (b) b.click(); } },
   ];
-  if (!SOLO_LECTURA) {
-    acciones.push(
-      { icono: '+', etiqueta: 'Nueva tarea', detalle: 'Apuntar algo para hoy o para otro día', accion: () => abrirModalTarea(null) },
-      { icono: '+', etiqueta: 'Nueva asignatura', detalle: 'Añadir una materia al curso', accion: () => abrirModalAsignatura(null) },
-      { icono: '+', etiqueta: 'Nueva meta', detalle: 'Salud, estudio o cualquier cosa medible', accion: () => abrirModalMeta(null) },
-    );
-  }
+  acciones.push(
+    { icono: '+', etiqueta: 'Nueva tarea', detalle: 'Apuntar algo para hoy o para otro día', accion: () => abrirModalTarea(null) },
+    { icono: '+', etiqueta: 'Nueva asignatura', detalle: 'Añadir una materia al curso', accion: () => abrirModalAsignatura(null) },
+    { icono: '+', etiqueta: 'Nueva meta', detalle: 'Salud, estudio o cualquier cosa medible', accion: () => abrirModalMeta(null) },
+  );
 
   const tareas = (estado.datos?.tareas || [])
     .filter((t) => !t.hecha)
@@ -6903,7 +6816,7 @@ function manejarAtajos(ev) {
     abrirPaleta();
     return;
   }
-  if (tecla === 'n' && !SOLO_LECTURA) {
+  if (tecla === 'n') {
     ev.preventDefault();
     abrirModalTarea(null);
     return;

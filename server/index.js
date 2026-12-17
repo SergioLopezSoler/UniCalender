@@ -3,13 +3,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
 const { crearServidor } = require('./app');
 const feeds = require('./feeds');
 const avisos = require('./avisos');
-const instantanea = require('./instantanea');
 const { esSea, dirDatosUsuario } = require('./sea');
 
 const empaquetado = esSea();
@@ -20,11 +18,9 @@ const rutaLog = path.join(dirDatos, 'app.log');
 const LIMITE_LOG = 512 * 1024;
 
 const argumentos = new Set(process.argv.slice(2));
-// En ejecutable empaquetado (doble clic) se abre la ventana por defecto.
-const quiereLanzar = argumentos.has('--launch') || (empaquetado && !argumentos.has('--server') && !argumentos.has('--refrescar') && !argumentos.has('--instantanea') && !argumentos.has('--token'));
+const quiereLanzar = argumentos.has('--launch');
+const soloServidor = argumentos.has('--server');
 const soloRefresco = argumentos.has('--refrescar');
-const soloInstantanea = argumentos.has('--instantanea');
-const soloToken = argumentos.has('--token');
 
 function registrar(mensaje) {
   const linea = `${new Date().toISOString()} ${mensaje}\n`;
@@ -119,36 +115,6 @@ async function principal() {
   fs.mkdirSync(dirCache, { recursive: true });
   const configInicial = feeds.cargarConfig(path.join(dirDatos, 'config.json'));
   const puerto = Number(configInicial.puerto) || 4271;
-
-  // Genera (o muestra) el token que protege la instantánea de /movil. Escribe
-  // config.json pero no toca un servidor ya arrancado: hay que reiniciarlo.
-  if (soloToken) {
-    const rutaConfig = path.join(dirDatos, 'config.json');
-    const config = feeds.cargarConfig(rutaConfig);
-    if (!config.tokenAcceso) {
-      config.tokenAcceso = crypto.randomBytes(32).toString('hex');
-      fs.writeFileSync(rutaConfig, JSON.stringify(config, null, 2), 'utf8');
-    }
-    // Solo el token por stdout; el aviso por stderr para no ensuciar una
-    // posible captura con `--token > fichero`.
-    console.error('Token de acceso (guardado en config.json):');
-    console.log(config.tokenAcceso);
-    process.exit(0);
-  }
-
-  // Genera la instantánea (HTML + .ics) para publicarla o pasarla al móvil.
-  if (soloInstantanea) {
-    const servidorInst = crearServidor({ dirRaiz, dirDatos, dirCache, log: registrar });
-    await servidorInst.refrescar('instantanea').catch((error) => registrar(`refresco para la instantánea: ${error.message}`));
-    const resultado = instantanea.publicar({
-      dirPublic: path.join(dirRaiz, 'public'),
-      datos: servidorInst.estadoCompleto(),
-      dirSalida: path.join(dirDatos, 'instantanea'),
-    });
-    registrar(`instantánea generada: ${resultado.rutaHtml} (${resultado.bytesHtml} B) + ${resultado.rutaIcs}`);
-    console.log(JSON.stringify(resultado, null, 2));
-    process.exit(0);
-  }
 
   if (await puertoOcupado(puerto)) {
     const mensaje = `Ya hay UniCalender escuchando en http://localhost:${puerto}; no se ha iniciado otra instancia.`;

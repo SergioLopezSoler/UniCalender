@@ -49,7 +49,7 @@ const ASIGNATURAS_FIXTURE = [
   { id: 'bd', nombre: 'Bases de Datos', corto: 'Bases de Datos', semestre: 2, color: '#fb923c', activa: true },
   { id: 'frd', nombre: 'Fundamentos de Redes de Computadores', corto: 'Redes', semestre: 2, color: '#a3e635', activa: true },
 ];
-async function montar({ ualUrl, token, asignaturas } = {}) {
+async function montar({ ualUrl, asignaturas } = {}) {
   const dirRaiz = fs.mkdtempSync(path.join(os.tmpdir(), 'unical-app-'));
   const dirCache = path.join(dirRaiz, 'data', 'cache');
   fs.mkdirSync(dirCache, { recursive: true });
@@ -59,10 +59,9 @@ async function montar({ ualUrl, token, asignaturas } = {}) {
   fs.cpSync(path.join(__dirname, '..', 'public'), dirPublic, { recursive: true });
 
   const asignaturasFinal = asignaturas !== undefined ? asignaturas : (ualUrl ? ASIGNATURAS_FIXTURE : undefined);
-  if (ualUrl || token || asignaturasFinal) {
+  if (ualUrl || asignaturasFinal) {
     const config = feeds.configPorDefecto();
     if (ualUrl) config.ualUrl = ualUrl;
-    if (token) config.tokenAcceso = token;
     if (asignaturasFinal) config.asignaturas = asignaturasFinal;
     fs.writeFileSync(path.join(dirRaiz, 'data', 'config.json'), JSON.stringify(config, null, 2));
   }
@@ -1074,55 +1073,6 @@ test('una ruta de API desconocida da 404 en JSON, no una página en blanco', asy
   const r = await m.pedir('/api/inventada');
   assert.strictEqual(r.estado, 404);
   assert.match(r.datos.error, /Ruta desconocida/);
-});
-
-test('GET /movil pide configurar token si no hay ninguno', async (t) => {
-  const m = await montar();
-  t.after(m.cerrar);
-  const r = await m.pedir('/movil');
-  assert.strictEqual(r.estado, 403);
-  assert.match(String(r.datos), /token/i);
-});
-
-test('GET /movil rechaza sin token o con token incorrecto', async (t) => {
-  const m = await montar({ token: 'a'.repeat(64) });
-  t.after(m.cerrar);
-  assert.strictEqual((await m.pedir('/movil')).estado, 401);
-  assert.strictEqual((await m.pedir(`/movil?token=${'b'.repeat(64)}`)).estado, 401);
-  assert.strictEqual((await m.pedir('/movil?token=corto')).estado, 401);
-});
-
-test('GET /movil con el token correcto sirve la instantánea de solo lectura', async (t) => {
-  const token = 'f'.repeat(64);
-  const m = await montar({ token });
-  t.after(m.cerrar);
-  const r = await m.pedir(`/movil?token=${token}`);
-  assert.strictEqual(r.estado, 200);
-  assert.match(String(r.cabeceras.get('content-type')), /text\/html/);
-  assert.match(r.datos, /window\.__MODO_SOLO_LECTURA__ = true/);
-  assert.match(r.datos, /id="datos-iniciales"/);
-  assert.ok(!r.datos.includes('src="/app.js"'), 'va todo incrustado');
-});
-
-test('el token de /movil no cierra la API de localhost ni /api/salud', async (t) => {
-  const m = await montar({ token: 'z'.repeat(64) });
-  t.after(m.cerrar);
-  assert.strictEqual((await m.pedir('/api/salud')).estado, 200);
-  assert.strictEqual((await m.pedir('/api/estado')).estado, 200);
-});
-
-test('con token, lo que llega por un túnel exige token en toda la API', async (t) => {
-  const token = 'k'.repeat(64);
-  const m = await montar({ token });
-  t.after(m.cerrar);
-  // Cabecera típica de proxy/túnel: sin token, 401; con token, 200.
-  const tunel = { cabeceras: { 'x-forwarded-for': '203.0.113.9' } };
-  assert.strictEqual((await m.pedir('/api/estado', tunel)).estado, 401);
-  assert.strictEqual((await m.pedir(`/api/estado?token=${token}`, tunel)).estado, 200);
-  assert.strictEqual((await m.pedir(`/movil?token=${token}`, tunel)).estado, 200);
-  // /api/salud queda siempre abierta y localhost no pide token.
-  assert.strictEqual((await m.pedir('/api/salud', tunel)).estado, 200);
-  assert.strictEqual((await m.pedir('/api/estado')).estado, 200);
 });
 
 test('enmascararUrl oculta el identificador privado y no revienta con basura', () => {

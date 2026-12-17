@@ -1743,15 +1743,6 @@ body {
   .panel-progreso { padding: 12px 12px 2px; }
 }
 
-/* --- Instantánea de solo lectura (móvil) --- */
-.etiqueta-solo-lectura {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  color: var(--aviso); background: color-mix(in srgb, var(--aviso) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--aviso) 40%, transparent);
-}
-.solo-lectura .btn-refrescar { display: none; }
-
 /* --- Pestañas de Metas y paneles de Progreso --- */
 .pestanas { display: flex; gap: 8px; margin-bottom: 15px; }
 .panel-progreso {
@@ -1784,7 +1775,6 @@ body {
 .meta-check { color: var(--bien); font-weight: 700; }
 .meta-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 15px; }
 .meta-acciones .check-linea { margin-left: auto; }
-.solo-lectura .meta-acciones { display: none; }
 
 /* --- Tareas agrupadas por asignatura y subtema --- */
 .chip-parte {
@@ -1850,8 +1840,6 @@ body {
 .tareas-asignatura-cab strong { color: var(--texto-2); font-size: 13px; }
 .tareas-asignatura-cab .barra { flex: 1 1 140px; min-width: 90px; }
 .tareas-asignatura .lista-tareas { gap: 8px; }
-.solo-lectura .asignatura-card { cursor: default; }
-.solo-lectura .asignatura-card:hover { transform: none; box-shadow: none; }
 
 .grupos-tareas { display: flex; flex-direction: column; gap: 16px; }
 .grupo-tareas {
@@ -1916,9 +1904,6 @@ body {
 .parte-texto em { font-size: 12px; color: var(--texto-3); font-style: normal; }
 .parte-texto em.sin-tareas { color: var(--aviso); }
 .parte-acciones { display: flex; gap: 4px; flex: 0 0 auto; }
-.solo-lectura .parte-acciones, .solo-lectura .parte-item { cursor: default; }
-.solo-lectura .parte-acciones { display: none; }
-.solo-lectura .parte-check { pointer-events: none; opacity: .5; }
 
 /* --- Editor de temas y partes en la asignatura --- */
 .editor-temas { display: flex; flex-direction: column; gap: 10px; margin-bottom: 9px; }

@@ -25,16 +25,21 @@ Nació como una herramienta personal y está publicada como **open source** para
 - **Tareas, exámenes y notas** para organizar el trabajo pendiente.
 - **Gimnasio / rutina semanal**: bloques horarios configurables por día y por semana.
 - **Importación por iCal** (opcional): conecta una URL pública de horario (por ejemplo UAL) o un calendario de Google por URL iCal.
-- **Instantánea móvil de solo lectura** (opcional): publica una vista para consultar desde el móvil.
-- **100 % local por defecto**: tus datos se guardan en tu máquina.
+- **App de escritorio para Windows**: ventana propia (WebView2), sin navegador.
+- **100 % local**: tus datos se guardan en tu máquina, sin cuentas ni publicación en la nube.
 
 ## Inicio rápido
 
 ### Opción A: aplicación de Windows (sin instalar Node.js)
 
-Descarga el `UniCalender.exe` desde [Releases](https://github.com/SergioLopezSoler/UniCalender/releases), ábrelo y listo. Los datos se guardan en `%APPDATA%\UniCalender`.
+1. Descarga `UniCalender-win-x64.zip` desde [Releases](https://github.com/SergioLopezSoler/UniCalender/releases).
+2. Descomprímelo en una carpeta.
+3. Abre `UniCalender.exe`.
+
+La app se abre en su propia ventana (sin navegador). Los datos se guardan en `%APPDATA%\UniCalender`.
 
 > Modo portable: si creas una carpeta `data` junto al `.exe`, los datos se guardan ahí.
+> Requiere Microsoft Edge WebView2 (viene instalado en la mayoría de Windows 10/11).
 
 ### Opción B: descargar el ZIP
 
@@ -98,24 +103,26 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
   "googleIcalUrl": "",
   "horasAsignaturas": null,
   "metaHorasSemana": 40,
-  "tokenAcceso": "",
   "asignaturas": []
 }
 ```
 
 ## Aplicación de escritorio (Windows)
 
-Puedes generar un ejecutable que no necesita Node.js instalado:
+La app de escritorio usa una ventana nativa (WebView2) y un servidor local interno. No necesita Node.js instalado.
+
+Para compilarla:
 
 ```bash
 npm run build:exe
 ```
 
-Salida: `dist/UniCalender.exe`. Al abrirlo arranca el calendario local y abre la ventana en el navegador.
+Salida en `dist/`:
 
-- Los datos se guardan en `%APPDATA%\UniCalender`.
-- Modo portable: si creas una carpeta `data` junto al `.exe`, los datos se guardan ahí.
-- Para cerrar, termina el proceso `UniCalender.exe` (o cierra la consola si la abriste desde terminal).
+- `UniCalender.exe` — la app de escritorio (ventana propia).
+- `UniCalender.Server.exe` — servidor local interno (lo arranca la app).
+
+Los dos archivos deben estar en la misma carpeta. Los datos se guardan en `%APPDATA%\UniCalender` (o en `data\` junto al exe para modo portable).
 
 Los ejecutables se publican en [GitHub Releases](https://github.com/SergioLopezSoler/UniCalender/releases) cuando se crea un tag `v*`. El build se genera con GitHub Actions (`.github/workflows/release.yml`).
 
@@ -125,7 +132,7 @@ Los ejecutables se publican en [GitHub Releases](https://github.com/SergioLopezS
 - `npm run start:server` — inicia solo el servidor.
 - `npm test` — ejecuta los tests.
 - `npm run setup` — asistente de configuración inicial.
-- `npm run build:exe` — genera `dist/UniCalender.exe` en Windows (no requiere dependencias de runtime).
+- `npm run build:exe` — genera la app de escritorio en `dist/` (Windows, requiere .NET 8 SDK para compilar).
 - `npm run commit-diario -- "mensaje"` — crea un commit **local** (nunca hace push). Cuenta los commits por día y elige el más reciente que aún no tiene dos; con `--seco` solo muestra el plan.
 
 En Windows también hay scripts de conveniencia: `iniciar.ps1`, `iniciar-oculto.vbs` e instaladores para inicio automático.
@@ -134,9 +141,10 @@ En Windows también hay scripts de conveniencia: `iniciar.ps1`, `iniciar-oculto.
 
 ```text
 UniCalender/
-├── .github/workflows/   # Release automático del ejecutable Windows
+├── .github/workflows/   # Release automático de la app Windows
+├── desktop/             # Host de escritorio (WebView2 / .NET 8)
 ├── public/              # Frontend (HTML, CSS, JS)
-├── scripts/             # Setup, build del .exe y utilidades
+├── scripts/             # Setup, build y utilidades
 ├── server/              # Backend Node.js (API, feeds iCal, planificación, avisos, store)
 ├── test/                # Tests (node:test)
 ├── config.example.json
@@ -147,7 +155,7 @@ UniCalender/
 ## Privacidad
 
 - No incluye datos personales.
-- No incluye URLs privadas ni tokens.
+- No hay cuentas, tokens ni publicación en la nube: los feeds iCal son opcionales y se guardan solo en tu equipo.
 - El estado se guarda en local (`data/` o `%APPDATA%\UniCalender` en modo app).
 - Revisa tu `config.json` antes de compartir nada: los feeds iCal pueden contener URLs privadas.
 

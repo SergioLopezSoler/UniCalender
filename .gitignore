@@ -10,9 +10,12 @@ config.json
 Thumbs.db
 .DS_Store
 
-# Wrangler / cache local
-.wrangler/
 node_modules/
+
+# .NET / escritorio
+desktop/bin/
+desktop/obj/
+*.user
 
 # Build del ejecutable (se publica en GitHub Releases)
 dist/

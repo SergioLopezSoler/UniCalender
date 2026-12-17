@@ -48,10 +48,6 @@ function configPorDefecto() {
     horasAsignaturas: null,
     // Meta de horas de estudio a la semana que el usuario se propone.
     metaHorasSemana: 40,
-    // Token largo que protege la instantanea de solo lectura servida en /movil.
-    // Vacio = no configurado (solo accesible en localhost). Se genera con
-    // `node server/index.js --token`.
-    tokenAcceso: '',
     // Sin asignaturas por defecto: el usuario las crea desde la app.
     asignaturas: [],
   };

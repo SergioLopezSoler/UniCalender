@@ -105,10 +105,6 @@ function montarApp(datos, opciones = {}) {
     addEventListener() {},
     removeEventListener() {},
   };
-  if (opciones.datosIniciales) {
-    document.querySelector('#datos-iniciales').textContent = JSON.stringify(opciones.datosIniciales);
-  }
-
 const ctx = vm.createContext({
     document,
     console,
@@ -128,7 +124,6 @@ const ctx = vm.createContext({
   });
   ctx.window = ctx;
   ctx.globalThis = ctx;
-  if (opciones.soloLectura) ctx.__MODO_SOLO_LECTURA__ = true;
 
   vm.runInContext(FUENTE, ctx, { filename: 'app.js' });
   // Exponer lo que queremos poder llamar desde aqui.
@@ -145,7 +140,7 @@ const ctx = vm.createContext({
       ' metaHorasSemana, horasPorSemana, fraseHoras, miniObjetivosHoras, chipsHitosHoras,' +
       ' graficoHorasSvg, abrirModalHoras, semillaSemana, FRASES_HORAS,' +
       ' aportesDeEstudio, tareasSinDuracion, rachaSemanas, semanasParaGrafico, ritmoSemanal,' +
-      ' deltaSemanal, hitosCruzados, leyendaHoras, colorHoras, SOLO_LECTURA, apagarEdicion, api, mutar,' +
+      ' deltaSemanal, hitosCruzados, leyendaHoras, colorHoras, api, mutar,' +
       ' horasPorTipo, horasClasePorDia, clasesPorSemana, estudioCasaPorDia, estudioCasaPorSemana,' +
       ' serieClaseYCasa, graficoClasesSvg,' +
       ' gruposDeTareas, abrirTareasAsignatura, abrirTareasParte, partesDeAsignatura, todasLasPartes, porIdParte, opcionesParte,' +
@@ -2718,37 +2713,6 @@ test('pintarBloc no rompe cuando no hay miniObjetivos', () => {
   assert.doesNotThrow(() => api.pintarBloc());
 });
 
-test('en solo lectura carga los datos incrustados y no pide nada por red', () => {
-  const datos = estadoFalso();
-  datos.tareas = [tarea({ titulo: 'Pendiente', fecha: '2026-10-10' })];
-  const { api, ctx } = montarApp(estadoFalso(), { soloLectura: true, datosIniciales: datos });
-  assert.strictEqual(api.SOLO_LECTURA, true);
-  assert.strictEqual(ctx.__MODO_SOLO_LECTURA__, true);
-  assert.ok(api.estado.datos, 'carga los datos de la instantanea sin esperar a la red');
-  assert.strictEqual(api.estado.datos.tareas.length, 1);
-});
-
-test('en solo lectura la API rechaza cualquier escritura', async () => {
-  const datos = estadoFalso();
-  const { api } = montarApp(datos, { soloLectura: true, datosIniciales: datos });
-  await assert.rejects(() => api.api('/api/tareas', { method: 'POST', cuerpo: {} }), /solo lectura/);
-  await assert.rejects(() => api.mutar('/api/config', 'PUT', { metaHorasSemana: 60 }), /solo lectura/);
-  assert.doesNotThrow(() => api.abrirModalHoras(), 'abrir un modal no revienta: simplemente no hace nada');
-});
-
-test('en solo lectura se ocultan los botones de edicion y la cabecera no ofrece crear', async () => {
-  const datos = estadoFalso();
-  const { api, document } = montarApp(estadoFalso(), { soloLectura: true, datosIniciales: datos });
-  api.estado.datos = datos;
-  api.pintar();
-  assert.strictEqual(document.querySelector('#btn-refrescar').hidden, true);
-  const cabecera = document.querySelector('#cabecera-acciones').innerHTML;
-  assert.doesNotMatch(cabecera, /btn-anadir/);
-  assert.doesNotMatch(cabecera, /Añadir/);
-  assert.match(cabecera, /Solo lectura/);
-  assert.ok(document.body.classList.contains('solo-lectura'));
-});
-
 test('las tareas se agrupan por asignatura y, dentro, por subtema', () => {
   const datos = estadoFalso();
   datos.config.asignaturas[0].temas = [
@@ -2768,7 +2732,7 @@ test('las tareas se agrupan por asignatura y, dentro, por subtema', () => {
     tarea({ titulo: 'Algo suelto de arq', asignaturaId: 'arq' }),
     tarea({ titulo: 'Recado personal' }),
   ];
-  const { api, document } = montarApp(datos, { datosIniciales: datos });
+  const { api, document } = montarApp(datos);
   api.estado.datos = datos;
 
   const grupos = api.gruposDeTareas(datos.tareas);
@@ -2823,7 +2787,7 @@ test('la cola de prioridad vive en el bloc del calendario y no en Objetivos', ()
   datos.tareas = [
     tarea({ titulo: 'Tarea de matrices', asignaturaId: 'arq', parteId: 'p1' }),
   ];
-  const { api, document } = montarApp(datos, { datosIniciales: datos });
+  const { api, document } = montarApp(datos);
   api.estado.datos = datos;
 
   api.renderBloc();

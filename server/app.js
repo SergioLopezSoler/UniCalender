@@ -3,7 +3,6 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 
 const { Store, TIPOS_TAREA, calcularProgreso } = require('./store');
 const feeds = require('./feeds');
@@ -11,8 +10,7 @@ const { construirSemilla, construirEstudioExamen } = require('./semilla');
 const gimnasio = require('./gimnasio');
 const { planificar, planificarSemanas, moverAlSiguiente, colocarPendientes } = require('./planificador');
 const academico = require('./academico');
-const instantanea = require('./instantanea');
-const { leerAssetBuffer, leerAssetTexto } = require('./sea');
+const { leerAssetBuffer } = require('./sea');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -373,57 +371,12 @@ function crearServidor({ dirRaiz, dirDatos, dirPublic: dirPublicOpt, dirCache, l
     return store.crearTarea(datos);
   }
 
-  /** Compara el token de /movil en tiempo constante (evita filtrar por longitud
-   *  ni por el tiempo de comparación). Sin token configurado, nada es válido. */
-  function tokenValido(dado) {
-    const esperado = String(config.tokenAcceso || '');
-    if (!esperado) return false;
-    const a = Buffer.from(String(dado || ''));
-    const b = Buffer.from(esperado);
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
-  }
-
-  /** ¿La petición llega a través de un proxy/túnel y no directa a localhost?
-   *  Un túnel (Cloudflare, ngrok…) añade estas cabeceras; el uso local no. */
-  function peticionExterna(req) {
-    return Boolean(req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['x-real-ip']);
-  }
-
   const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://localhost:${config.puerto}`);
     const ruta = url.pathname;
     const metodo = req.method.toUpperCase();
 
     try {
-      // Si hay token configurado y la petición llega por un túnel, se exige el
-      // token para todo menos /api/salud: así exponer el puerto no deja la API
-      // de edición abierta a cualquiera. En localhost nunca se pide.
-      if (config.tokenAcceso && ruta !== '/api/salud' && peticionExterna(req) && !tokenValido(url.searchParams.get('token'))) {
-        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Token incorrecto');
-        return;
-      }
-
-      // Instantánea de solo lectura para el móvil. Va antes del estático porque
-      // no empieza por /api/, y solo sale con el token correcto.
-      if (ruta === '/movil' && metodo === 'GET') {
-        if (!config.tokenAcceso) {
-          res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('No hay token configurado. Genera uno con: node server/index.js --token');
-          return;
-        }
-        if (!tokenValido(url.searchParams.get('token'))) {
-          res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('Token incorrecto');
-          return;
-        }
-        const html = instantanea.generarHtml({ dirPublic, datos: estadoCompleto() });
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(html);
-        return;
-      }
-
       if (!ruta.startsWith('/api/')) {
         if (metodo !== 'GET' && metodo !== 'HEAD') {
           res.writeHead(405).end('Método no permitido');
