@@ -1,14 +1,21 @@
+<div align="center">
+
 # UniCalender
 
-Calendario local y personalizable para organizar tu semana: asignaturas, horarios, estudio, metas y rutina personal en un solo sitio.
+**Calendario local y personalizable para organizar tu semana de estudio.**
 
-> Proyecto personal publicado como **open source** para que cualquiera pueda descargarlo, adaptarlo y usarlo con sus propios datos.
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Platform](https://img.shields.io/badge/Windows-app-0078D6?logo=windows&logoColor=white)](#aplicación-de-escritorio-windows)
+[![Tests](https://img.shields.io/badge/tests-node--test-1f6feb)](#scripts)
 
-## ¿Qué es?
+</div>
 
-UniCalender es una aplicación web local (Node.js + frontend en HTML/CSS/JS) pensada para llevar el control del curso y de la semana sin depender de servicios externos.
+---
 
-Nació como una herramienta personal para organizar horarios de universidad y seguimiento de horas, y esta versión está preparada para que cualquier persona la configure desde cero.
+UniCalender es una aplicación local (Node.js + frontend en HTML/CSS/JS, sin dependencias externas) para llevar el control del curso y de la semana sin depender de servicios cloud.
+
+Nació como una herramienta personal y está publicada como **open source** para que cualquiera pueda descargarla, configurarla desde cero y usarla con sus propios datos.
 
 ## Funciones
 
@@ -21,28 +28,21 @@ Nació como una herramienta personal para organizar horarios de universidad y se
 - **Instantánea móvil de solo lectura** (opcional): publica una vista para consultar desde el móvil.
 - **100 % local por defecto**: tus datos se guardan en tu máquina.
 
-## Tecnologías
-
-- **Node.js** (sin dependencias externas)
-- **JavaScript** (frontend vanilla)
-- **HTML / CSS**
-- Tests con el runner nativo de Node (`node --test`)
-
-## Requisitos
-
-- [Node.js](https://nodejs.org/) 18 o superior
-
-No hace falta instalar paquetes npm: el proyecto no usa dependencias externas.
-
 ## Inicio rápido
 
-### Opción A: descargar el ZIP (lo más fácil)
+### Opción A: aplicación de Windows (sin instalar Node.js)
 
-1. Descarga el código desde el botón verde **Code** de GitHub → **Download ZIP**, o directamente:
+Descarga el `UniCalender.exe` desde [Releases](https://github.com/SergioLopezSoler/UniCalender/releases), ábrelo y listo. Los datos se guardan en `%APPDATA%\UniCalender`.
+
+> Modo portable: si creas una carpeta `data` junto al `.exe`, los datos se guardan ahí.
+
+### Opción B: descargar el ZIP
+
+1. Descarga el código desde **Code → Download ZIP**, o directamente:
    https://github.com/SergioLopezSoler/UniCalender/archive/refs/heads/main.zip
 2. Descomprime la carpeta.
 3. Instala [Node.js](https://nodejs.org/) 18 o superior.
-4. Entra en la carpeta descomprimida y ejecuta:
+4. Entra en la carpeta y ejecuta:
 
    ```bash
    npm start
@@ -52,7 +52,7 @@ No hace falta instalar paquetes npm: el proyecto no usa dependencias externas.
 
 5. Abre en el navegador: http://localhost:4271
 
-### Opción B: clonar con Git
+### Opción C: clonar con Git
 
 ```bash
 git clone https://github.com/SergioLopezSoler/UniCalender.git
@@ -60,7 +60,7 @@ cd UniCalender
 npm start
 ```
 
-### Configuración inicial asistida
+## Configuración inicial
 
 ```bash
 npm run setup
@@ -68,7 +68,7 @@ npm run setup
 
 El asistente crea `data/config.json` con tu institución, puerto, zona horaria, meta de horas y feeds iCal opcionales. No sobrescribe nada sin preguntar.
 
-> Nota: la app lee la configuración desde `data/config.json`. `config.example.json` es solo una plantilla de referencia.
+> La app lee la configuración desde `data/config.json`. `config.example.json` es solo una plantilla de referencia.
 
 Al arrancar, la app crea la carpeta `data/` para guardar tu estado. **`data/` y `config.json` están ignorados por git** para evitar subir información personal.
 
@@ -84,7 +84,7 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 
 ### Ejemplo de configuración
 
-`config.example.json` incluye una base limpia; `institucion` permite poner el nombre de tu centro en la cabecera (por defecto se ve "Tu calendario"):
+`config.example.json` incluye una base limpia:
 
 ```json
 {
@@ -103,12 +103,30 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 }
 ```
 
+## Aplicación de escritorio (Windows)
+
+Puedes generar un ejecutable que no necesita Node.js instalado:
+
+```bash
+npm run build:exe
+```
+
+Salida: `dist/UniCalender.exe`. Al abrirlo arranca el calendario local y abre la ventana en el navegador.
+
+- Los datos se guardan en `%APPDATA%\UniCalender`.
+- Modo portable: si creas una carpeta `data` junto al `.exe`, los datos se guardan ahí.
+- Para cerrar, termina el proceso `UniCalender.exe` (o cierra la consola si la abriste desde terminal).
+
+Los ejecutables se publican en [GitHub Releases](https://github.com/SergioLopezSoler/UniCalender/releases) cuando se crea un tag `v*`. El build se genera con GitHub Actions (`.github/workflows/release.yml`).
+
 ## Scripts
 
 - `npm start` — inicia y abre la app.
 - `npm run start:server` — inicia solo el servidor.
 - `npm test` — ejecuta los tests.
 - `npm run setup` — asistente de configuración inicial.
+- `npm run build:exe` — genera `dist/UniCalender.exe` en Windows (no requiere dependencias de runtime).
+- `npm run commit-diario -- "mensaje"` — crea un commit **local** (nunca hace push). Cuenta los commits por día y elige el más reciente que aún no tiene dos; con `--seco` solo muestra el plan.
 
 En Windows también hay scripts de conveniencia: `iniciar.ps1`, `iniciar-oculto.vbs` e instaladores para inicio automático.
 
@@ -116,10 +134,11 @@ En Windows también hay scripts de conveniencia: `iniciar.ps1`, `iniciar-oculto.
 
 ```text
 UniCalender/
-├── server/          # Backend Node.js (API, feeds iCal, planificación, avisos, store)
-├── public/          # Frontend (HTML, CSS, JS)
-├── test/            # Tests (node:test)
-├── scripts/         # Asistente de configuración
+├── .github/workflows/   # Release automático del ejecutable Windows
+├── public/              # Frontend (HTML, CSS, JS)
+├── scripts/             # Setup, build del .exe y utilidades
+├── server/              # Backend Node.js (API, feeds iCal, planificación, avisos, store)
+├── test/                # Tests (node:test)
 ├── config.example.json
 ├── package.json
 └── README.md
@@ -129,18 +148,15 @@ UniCalender/
 
 - No incluye datos personales.
 - No incluye URLs privadas ni tokens.
-- El estado se guarda en local (`data/`).
+- El estado se guarda en local (`data/` o `%APPDATA%\UniCalender` en modo app).
 - Revisa tu `config.json` antes de compartir nada: los feeds iCal pueden contener URLs privadas.
 
-## Mejoras previstas
+## Tecnologías
 
-- [x] Guía clara de descarga y arranque desde ZIP.
-- [x] Configuración inicial asistida.
-- [ ] Asistente web de configuración inicial (onboarding dentro de la app).
-- [ ] Importar/exportar configuración y datos (JSON).
-- [ ] Modo demo con datos ficticios.
-- [ ] Más opciones de personalización de bloques/rutinas.
-- [ ] Empaquetado de instalación más sencillo.
+- **Node.js** (sin dependencias externas en runtime)
+- **JavaScript** (frontend vanilla)
+- **HTML / CSS**
+- Tests con el runner nativo de Node (`node --test`)
 
 ## Autor
 

@@ -10,15 +10,18 @@ const { crearServidor } = require('./app');
 const feeds = require('./feeds');
 const avisos = require('./avisos');
 const instantanea = require('./instantanea');
+const { esSea, dirDatosUsuario } = require('./sea');
 
-const dirRaiz = path.resolve(__dirname, '..');
-const dirDatos = path.join(dirRaiz, 'data');
+const empaquetado = esSea();
+const dirRaiz = empaquetado ? dirDatosUsuario() : path.resolve(__dirname, '..');
+const dirDatos = empaquetado ? dirRaiz : path.join(dirRaiz, 'data');
 const dirCache = path.join(dirDatos, 'cache');
 const rutaLog = path.join(dirDatos, 'app.log');
 const LIMITE_LOG = 512 * 1024;
 
 const argumentos = new Set(process.argv.slice(2));
-const quiereLanzar = argumentos.has('--launch');
+// En ejecutable empaquetado (doble clic) se abre la ventana por defecto.
+const quiereLanzar = argumentos.has('--launch') || (empaquetado && !argumentos.has('--server') && !argumentos.has('--refrescar') && !argumentos.has('--instantanea') && !argumentos.has('--token'));
 const soloRefresco = argumentos.has('--refrescar');
 const soloInstantanea = argumentos.has('--instantanea');
 const soloToken = argumentos.has('--token');
@@ -74,17 +77,42 @@ function esperarSalud(puerto, intentos = 40) {
   });
 }
 
-/** Abre la ventana de la app. En modo "app" no hay barra de direcciones ni pestañas. */
+/** Abre la ventana de la app. Funciona en Windows, macOS y Linux. */
 function abrirVentana(config) {
   const url = `http://localhost:${config.puerto}/`;
-  if (config.modoVentana === 'navegador' || !fs.existsSync(config.navegador)) {
+  const navegador = config.navegador && fs.existsSync(config.navegador) ? config.navegador : '';
+  const opciones = { detached: true, stdio: 'ignore', windowsHide: true };
+
+  function lanzar(comando, args, descripcion) {
+    registrar(`${descripcion}: ${comando} ${args.join(' ')}`);
+    try {
+      const proceso = spawn(comando, args, opciones);
+      // En Linux xdg-open puede no estar instalado: un error aquí no debe matar el servidor.
+      proceso.on('error', (error) => {
+        registrar(`no se pudo abrir la ventana (${error.message}); abre ${url}`);
+        console.log(`No se pudo abrir la ventana. Abre manualmente: ${url}`);
+      });
+      proceso.unref();
+    } catch (error) {
+      registrar(`no se pudo abrir la ventana (${error.message}); abre ${url}`);
+      console.log(`No se pudo abrir la ventana. Abre manualmente: ${url}`);
+    }
+  }
+
+  if (!navegador || config.modoVentana === 'navegador') {
     registrar(`abriendo en el navegador por defecto: ${url}`);
-    spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    if (process.platform === 'win32') {
+      lanzar('cmd', ['/c', 'start', '', url], 'abriendo con el navegador de Windows');
+    } else if (process.platform === 'darwin') {
+      lanzar('open', [url], 'abriendo con el navegador de macOS');
+    } else {
+      lanzar('xdg-open', [url], 'abriendo con el navegador de Linux');
+    }
     return;
   }
+
   const args = config.modoVentana === 'app' ? [`--app=${url}`, '--window-size=1280,860'] : [url];
-  registrar(`abriendo ventana de app: ${config.navegador} ${args[0]}`);
-  spawn(config.navegador, args, { detached: true, stdio: 'ignore' }).unref();
+  lanzar(navegador, args, 'abriendo ventana de app');
 }
 
 async function principal() {
@@ -110,7 +138,7 @@ async function principal() {
 
   // Genera la instantánea (HTML + .ics) para publicarla o pasarla al móvil.
   if (soloInstantanea) {
-    const servidorInst = crearServidor({ dirRaiz, dirCache, log: registrar });
+    const servidorInst = crearServidor({ dirRaiz, dirDatos, dirCache, log: registrar });
     await servidorInst.refrescar('instantanea').catch((error) => registrar(`refresco para la instantánea: ${error.message}`));
     const resultado = instantanea.publicar({
       dirPublic: path.join(dirRaiz, 'public'),
@@ -123,12 +151,14 @@ async function principal() {
   }
 
   if (await puertoOcupado(puerto)) {
-    registrar(`ya hay una instancia en el puerto ${puerto}: solo se enfoca la ventana`);
+    const mensaje = `Ya hay UniCalender escuchando en http://localhost:${puerto}; no se ha iniciado otra instancia.`;
+    registrar(mensaje);
+    console.log(mensaje);
     if (quiereLanzar) abrirVentana(configInicial);
     process.exit(0);
   }
 
-  const servidor = crearServidor({ dirRaiz, dirCache, log: registrar });
+  const servidor = crearServidor({ dirRaiz, dirDatos, dirCache, log: registrar });
   const config = servidor.configActual();
 
   servidor.on('error', (error) => {

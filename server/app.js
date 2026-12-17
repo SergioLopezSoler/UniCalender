@@ -12,6 +12,7 @@ const gimnasio = require('./gimnasio');
 const { planificar, planificarSemanas, moverAlSiguiente, colocarPendientes } = require('./planificador');
 const academico = require('./academico');
 const instantanea = require('./instantanea');
+const { leerAssetBuffer, leerAssetTexto } = require('./sea');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -95,6 +96,16 @@ function servirEstatico(res, dirPublic, rutaPeticion) {
   }
   fs.readFile(destino, (error, datos) => {
     if (error) {
+      // En el ejecutable empaquetado (SEA) los ficheros van embebidos como assets.
+      const embebido = leerAssetBuffer(`public/${relativo}`);
+      if (embebido) {
+        res.writeHead(200, {
+          'Content-Type': MIME[path.extname(relativo).toLowerCase()] || 'application/octet-stream',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(embebido);
+        return;
+      }
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('No encontrado');
       return;
     }
@@ -106,10 +117,11 @@ function servirEstatico(res, dirPublic, rutaPeticion) {
   });
 }
 
-function crearServidor({ dirRaiz, dirCache, log = () => {} }) {
-  const store = new Store(path.join(dirRaiz, 'data')).inicializar();
-  const dirPublic = path.join(dirRaiz, 'public');
-  let config = feeds.cargarConfig(path.join(dirRaiz, 'data', 'config.json'));
+function crearServidor({ dirRaiz, dirDatos, dirPublic: dirPublicOpt, dirCache, log = () => {} }) {
+  const baseDatos = dirDatos || path.join(dirRaiz, 'data');
+  const dirPublic = dirPublicOpt || path.join(dirRaiz, 'public');
+  const store = new Store(baseDatos).inicializar();
+  let config = feeds.cargarConfig(path.join(baseDatos, 'config.json'));
   store.guardarConfig(config);
 
   let refrescando = null;

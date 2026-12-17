@@ -13,3 +13,6 @@ Thumbs.db
 # Wrangler / cache local
 .wrangler/
 node_modules/
+
+# Build del ejecutable (se publica en GitHub Releases)
+dist/

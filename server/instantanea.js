@@ -7,6 +7,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { leerAssetTexto } = require('./sea');
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -52,10 +53,20 @@ function plegarIcs(linea) {
  * por el CSS en línea y el <script> de app.js por los datos incrustados + la
  * bandera de solo lectura + el propio JS.
  */
+function leerPublico(dirPublic, nombre) {
+  try {
+    return fs.readFileSync(path.join(dirPublic, nombre), 'utf8');
+  } catch (error) {
+    const embebido = leerAssetTexto(`public/${nombre}`);
+    if (embebido !== null) return embebido;
+    throw error;
+  }
+}
+
 function generarHtml({ dirPublic, datos, titulo }) {
-  const index = fs.readFileSync(path.join(dirPublic, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(dirPublic, 'styles.css'), 'utf8');
-  const js = fs.readFileSync(path.join(dirPublic, 'app.js'), 'utf8');
+  const index = leerPublico(dirPublic, 'index.html');
+  const css = leerPublico(dirPublic, 'styles.css');
+  const js = leerPublico(dirPublic, 'app.js');
 
   // Las plantillas de app.js están llenas de `$`, así que las sustituciones van
   // con función: si no, String.replace interpretaría `$&`, `$1`, etc.

@@ -10,7 +10,9 @@
     "start": "node server/index.js --launch",
     "start:server": "node server/index.js",
     "test": "node --test",
-    "setup": "node scripts/setup.js"
+    "setup": "node scripts/setup.js",
+    "build:exe": "node scripts/build-exe.js",
+    "commit-diario": "node scripts/commits-diarios.js"
   },
   "engines": {
     "node": ">=18"

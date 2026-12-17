@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { leerEventos, DIA_MS } = require('./ical');
-const { escribirAtomico } = require('./store');
+const { escribirAtomico, leerJson } = require('./store');
 
 const ZONA = 'Europe/Madrid';
 const TIMEOUT_MS = 20000;
@@ -60,7 +60,7 @@ function configPorDefecto() {
 function cargarConfig(rutaConfig) {
   let config = null;
   try {
-    config = JSON.parse(fs.readFileSync(rutaConfig, 'utf8'));
+    config = leerJson(rutaConfig);
   } catch (error) {
     if (error.code !== 'ENOENT') {
       // config.json corrupto: no lo pises, déjalo a un lado y arranca con el de por defecto.
@@ -182,23 +182,28 @@ async function refrescar(config, dirCache, ahora = Date.now()) {
       tipo: 'evento',
     }));
 
-  // --- UAL -----------------------------------------------------------------
-  try {
-    const texto = await descargar(config.ualUrl);
-    guardarIcs(dirCache, 'ual.ics', texto);
-    const leidos = leerEventos(texto, { zona: config.zona, desdeMs: ventanaDesde, hastaMs: ventanaHasta });
-    const usados = etiquetarUal(leidos);
-    eventos.push(...usados);
-    fuentes.ual = { ok: true, leidos: leidos.length, usados: usados.length, error: null };
-  } catch (error) {
-    const usados = etiquetarUal(leerCache(dirCache, 'ual.ics', config, ventanaDesde, ventanaHasta));
-    eventos.push(...usados);
-    fuentes.ual = {
-      ok: false,
-      leidos: usados.length,
-      usados: usados.length,
-      error: `UAL no responde: ${describirError(error)}. Se usa la copia en caché.`,
-    };
+  // --- horario (opcional) ---------------------------------------------------
+  if (config.ualUrl) {
+    try {
+      const texto = await descargar(config.ualUrl);
+      guardarIcs(dirCache, 'ual.ics', texto);
+      const leidos = leerEventos(texto, { zona: config.zona, desdeMs: ventanaDesde, hastaMs: ventanaHasta });
+      const usados = etiquetarUal(leidos);
+      eventos.push(...usados);
+      fuentes.ual = { ok: true, leidos: leidos.length, usados: usados.length, error: null };
+    } catch (error) {
+      const usados = etiquetarUal(leerCache(dirCache, 'ual.ics', config, ventanaDesde, ventanaHasta));
+      eventos.push(...usados);
+      fuentes.ual = {
+        ok: false,
+        leidos: usados.length,
+        usados: usados.length,
+        error: `No se pudo descargar el horario: ${describirError(error)}. Se usa la copia en caché.`,
+      };
+    }
+  } else {
+    // Sin URL no hay nada que descargar: no es un error, es una fuente opcional.
+    fuentes.ual = { ok: true, leidos: 0, usados: 0, error: null, sinConfigurar: true };
   }
 
   // --- Google Calendar ------------------------------------------------------

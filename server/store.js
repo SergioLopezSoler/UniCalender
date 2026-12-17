@@ -104,9 +104,16 @@ function partesDeAsignatura(asignatura) {
   return partes.sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0) || a.nombre.localeCompare(b.nombre));
 }
 
+/** Lee JSON tolerando la BOM de UTF-8 que añaden algunos editores de Windows. */
+function leerJson(ruta) {
+  let texto = fs.readFileSync(ruta, 'utf8');
+  if (texto.charCodeAt(0) === 0xfeff) texto = texto.slice(1);
+  return JSON.parse(texto);
+}
+
 function leerSiExiste(ruta) {
   try {
-    return JSON.parse(fs.readFileSync(ruta, 'utf8'));
+    return leerJson(ruta);
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;
@@ -1307,6 +1314,7 @@ module.exports = {
   TIPOS_TAREA,
   COLOR_ASIGNATURA_POR_DEFECTO,
   calcularProgreso,
+  leerJson,
   escribirAtomico,
   limpiarTemporales,
   estadoVacio,

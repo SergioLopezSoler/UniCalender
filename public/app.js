@@ -5338,6 +5338,20 @@ function pintarAjustes() {
   const tema = temaActual();
 
   $('#vista-ajustes').innerHTML = `
+    ${
+      asignaturas().length === 0
+        ? `<div class="seccion">
+      <h2>Primeros pasos</h2>
+      <div class="caja-info">
+        <strong>Tu calendario está vacío.</strong> Empieza creando tus asignaturas; después puedes pegar una URL de horario iCal si quieres importar las clases automáticamente. Todo se guarda en este equipo.
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primario" id="primeros-pasos-asig">+ Crear mi primera asignatura</button>
+        </div>
+      </div>
+    </div>`
+        : ''
+    }
+
     <div class="seccion">
       <h2>Apariencia</h2>
       <div class="tarjeta">
@@ -5368,10 +5382,12 @@ function pintarAjustes() {
     <div class="seccion">
       <h2>Fuentes de datos</h2>
       <div class="caja-info" style="margin-bottom:15px">
-        <strong>Horario de la UAL</strong> — público, sin contraseña. Se descarga de
-        <code>app.ual.es/api/academico</code> y se filtran las
-        ${asignaturas().length} asignaturas que has marcado. Estado:
-        ${fuentes.ual?.ok ? `<span style="color:var(--bien)">correcto (${fuentes.ual.usados} eventos)</span>` : `<span style="color:var(--aviso)">${esc(fuentes.ual?.error || 'sin datos')}</span>`}.
+        ${
+          fuentes.ual?.sinConfigurar
+            ? `<strong>Horario del centro (opcional)</strong> — sin configurar. Si tu universidad publica un iCal público, pégalo más abajo; si no, puedes crear las clases a mano. Estado: <span style="color:var(--bien)">sin configurar</span>.`
+            : `<strong>Horario del centro</strong> — público, sin contraseña (por ejemplo <code>app.ual.es/api/academico</code>). Se filtran las ${asignaturas().length} asignaturas que has marcado. Estado:
+        ${fuentes.ual?.ok ? `<span style="color:var(--bien)">correcto (${fuentes.ual.usados} eventos)</span>` : `<span style="color:var(--aviso)">${esc(fuentes.ual?.error || 'sin datos')}</span>`}.`
+        }
       </div>
 
       <div class="tarjeta">
@@ -5532,6 +5548,7 @@ function pintarAjustes() {
   });
 
   $('#nueva-asignatura').onclick = () => abrirModalAsignatura(null);
+  if ($('#primeros-pasos-asig')) $('#primeros-pasos-asig').onclick = () => abrirModalAsignatura(null);
 
   $('#guardar-comportamiento').onclick = async () => {
     const minutos = Number($('#refresco').value);
