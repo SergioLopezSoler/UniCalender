@@ -43,6 +43,7 @@
         <button class="btn-lateral" id="btn-buscar" title="Buscar tareas, clases y asignaturas (Ctrl+K)">⌕ Buscar</button>
         <button class="btn-lateral" id="btn-enfoque" title="Temporizador de concentración">◷ Enfoque</button>
       </div>
+      <button class="btn-lateral" id="btn-tutorial" title="Ver un tour rápido por la app">? Tutorial</button>
       <button class="btn-refrescar" id="btn-refrescar" title="Volver a descargar el horario y Google Calendar">↻ Refrescar</button>
       <small class="estado-fuente" id="estado-fuente"></small>
     </div>
@@ -91,6 +92,22 @@
       <span class="espacio"></span>
       <button type="button" class="btn" id="confirm-no">Cancelar</button>
       <button type="button" class="btn btn-peligro" id="confirm-si">Sí, para siempre</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="tutorial-fondo" id="tutorial-fondo" hidden>
+  <div class="tutorial-foco" id="tutorial-foco"></div>
+  <div class="tutorial-card" id="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-titulo">
+    <div class="tutorial-paso" id="tutorial-paso"></div>
+    <h2 id="tutorial-titulo"></h2>
+    <p id="tutorial-texto"></p>
+    <div class="tutorial-pie">
+      <button type="button" class="btn" id="tutorial-saltar">Saltar</button>
+      <span class="espacio"></span>
+      <button type="button" class="btn" id="tutorial-atras">Atrás</button>
+      <button type="button" class="btn btn-primario" id="tutorial-siguiente">Siguiente</button>
     </div>
   </div>
 </div>

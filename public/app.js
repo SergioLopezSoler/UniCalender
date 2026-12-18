@@ -6857,11 +6857,196 @@ function enlazarInterfaz() {
   if (buscar) buscar.onclick = abrirPaleta;
   const enfoque = $('#btn-enfoque');
   if (enfoque) enfoque.onclick = alternarEnfoquePanel;
+  const btnTutorial = $('#btn-tutorial');
+  if (btnTutorial) btnTutorial.onclick = () => iniciarTutorial(true);
   document.addEventListener('keydown', manejarAtajos);
   actualizarBotonEnfoque();
+}
+
+
+/* ---------------------------------------------------------------- tutorial */
+const TUTORIAL_CLAVE = 'unicalender_tutorial_visto';
+
+function pasosTutorial() {
+  return [
+    {
+      selector: '.marca',
+      titulo: 'Bienvenido a UniCalender',
+      texto: 'Este es tu calendario personal para organizar el estudio. Te enseño en un minuto qué hace cada parte.',
+    },
+    {
+      selector: '.menu-item[data-vista="calendario"]',
+      vista: 'calendario',
+      titulo: 'Calendario',
+      texto: 'Aquí ves tu semana, mes o año. Puedes crear tareas pinchando en un hueco y revisar tus clases y entregas.',
+    },
+    {
+      selector: '.menu-item[data-vista="hoy"]',
+      vista: 'hoy',
+      titulo: 'Hoy',
+      texto: 'Un resumen rápido de lo que toca hoy: tareas pendientes, clases y lo importante del día.',
+    },
+    {
+      selector: '.menu-item[data-vista="metas"]',
+      vista: 'metas',
+      titulo: 'Metas',
+      texto: 'Define objetivos grandes y hábitos de estudio. Sirve para ver el rumbo, no solo las tareas sueltas.',
+    },
+    {
+      selector: '.menu-item[data-vista="tareas"]',
+      vista: 'tareas',
+      titulo: 'Asignaturas',
+      texto: 'Organiza tus tareas por asignatura y por tema. Desde aquí puedes entrar al detalle de cada materia.',
+    },
+    {
+      selector: '.menu-item[data-vista="progreso"]',
+      vista: 'progreso',
+      titulo: 'Progreso',
+      texto: 'Mide cómo vas: horas, notas, racha y constancia. Te ayuda a detectar si vas al día.',
+    },
+    {
+      selector: '#btn-buscar',
+      titulo: 'Buscar y enfoque',
+      texto: 'Con Buscar (Ctrl+K) encuentras tareas, clases o asignaturas al momento. Con Enfoque activas un temporizador de concentración.',
+    },
+    {
+      selector: '#btn-refrescar',
+      titulo: 'Refrescar horario',
+      texto: 'Si conectas un calendario iCal (UAL o Google), este botón vuelve a descargar los cambios. Tus datos se guardan en local.',
+    },
+    {
+      selector: '.contenido',
+      vista: 'calendario',
+      titulo: 'Todo listo',
+      texto: 'Puedes volver a ver este tutorial cuando quieras desde el botón "? Tutorial". Ya puedes empezar a personalizar tu calendario.',
+    },
+  ];
+}
+
+let tutorialEstado = { indice: 0, pasos: [], activo: false };
+
+function iniciarTutorial(manual = false) {
+  tutorialEstado = { indice: 0, pasos: pasosTutorial(), activo: true };
+  const fondo = $('#tutorial-fondo');
+  if (!fondo) return;
+  fondo.hidden = false;
+  pintarPasoTutorial();
+}
+
+function cerrarTutorial(marcarVisto = true) {
+  const fondo = $('#tutorial-fondo');
+  if (fondo) fondo.hidden = true;
+  tutorialEstado.activo = false;
+  if (marcarVisto) {
+    try { localStorage.setItem(TUTORIAL_CLAVE, '1'); } catch {}
+  }
+}
+
+function pintarPasoTutorial() {
+  const { pasos, indice } = tutorialEstado;
+  const paso = pasos[indice];
+  if (!paso) return cerrarTutorial();
+
+  if (paso.vista && estado.vista !== paso.vista) {
+    estado.vista = paso.vista;
+    pintar();
+  }
+
+  const total = pasos.length;
+  $('#tutorial-paso').textContent = `Paso ${indice + 1} de ${total}`;
+  $('#tutorial-titulo').textContent = paso.titulo;
+  $('#tutorial-texto').textContent = paso.texto;
+  $('#tutorial-atras').style.visibility = indice === 0 ? 'hidden' : 'visible';
+  $('#tutorial-siguiente').textContent = indice === total - 1 ? 'Empezar' : 'Siguiente';
+
+  posicionarTutorial(paso.selector);
+}
+
+function posicionarTutorial(selector) {
+  const foco = $('#tutorial-foco');
+  const card = $('#tutorial-card');
+  const objetivo = selector ? document.querySelector(selector) : null;
+  if (!foco || !card) return;
+
+  if (!objetivo) {
+    foco.style.opacity = '0';
+    card.style.top = '50%';
+    card.style.left = '50%';
+    card.style.transform = 'translate(-50%, -50%)';
+    return;
+  }
+
+  const r = objetivo.getBoundingClientRect();
+  const pad = 8;
+  foco.style.opacity = '1';
+  foco.style.top = Math.max(8, r.top - pad) + 'px';
+  foco.style.left = Math.max(8, r.left - pad) + 'px';
+  foco.style.width = Math.min(window.innerWidth - 16, r.width + pad * 2) + 'px';
+  foco.style.height = Math.min(window.innerHeight - 16, r.height + pad * 2) + 'px';
+
+  card.style.transform = 'none';
+  const cardW = Math.min(380, window.innerWidth - 32);
+  const espacioDerecha = window.innerWidth - r.right;
+  const espacioIzquierda = r.left;
+  const espacioAbajo = window.innerHeight - r.bottom;
+
+  let top;
+  let left;
+  if (espacioDerecha > cardW + 40) {
+    left = r.right + 20;
+    top = Math.min(window.innerHeight - 260, Math.max(16, r.top - 10));
+  } else if (espacioIzquierda > cardW + 40) {
+    left = r.left - cardW - 20;
+    top = Math.min(window.innerHeight - 260, Math.max(16, r.top - 10));
+  } else if (espacioAbajo > 220) {
+    left = Math.min(window.innerWidth - cardW - 16, Math.max(16, r.left));
+    top = r.bottom + 20;
+  } else {
+    left = Math.min(window.innerWidth - cardW - 16, Math.max(16, r.left));
+    top = Math.max(16, r.top - 240);
+  }
+  card.style.left = left + 'px';
+  card.style.top = top + 'px';
+}
+
+function enlazarTutorial() {
+  const sig = $('#tutorial-siguiente');
+  const atras = $('#tutorial-atras');
+  const saltar = $('#tutorial-saltar');
+  if (sig) sig.onclick = () => {
+    if (tutorialEstado.indice >= tutorialEstado.pasos.length - 1) return cerrarTutorial(true);
+    tutorialEstado.indice += 1;
+    pintarPasoTutorial();
+  };
+  if (atras) atras.onclick = () => {
+    tutorialEstado.indice = Math.max(0, tutorialEstado.indice - 1);
+    pintarPasoTutorial();
+  };
+  if (saltar) saltar.onclick = () => cerrarTutorial(true);
+  document.addEventListener('keydown', (e) => {
+    if (!tutorialEstado.activo) return;
+    if (e.key === 'Escape') cerrarTutorial(true);
+    if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); sig && sig.click(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); atras && atras.click(); }
+  });
+  window.addEventListener('resize', () => {
+    if (!tutorialEstado.activo) return;
+    const paso = tutorialEstado.pasos[tutorialEstado.indice];
+    if (paso) posicionarTutorial(paso.selector);
+  });
+}
+
+function maybeTutorialInicial() {
+  try {
+    if (localStorage.getItem(TUTORIAL_CLAVE) === '1') return;
+  } catch { return; }
+  setTimeout(() => iniciarTutorial(false), 700);
 }
 
 aplicarTemaInicial();
 crearBlocDom();
 enlazarInterfaz();
 cargarSiVale();
+enlazarTutorial();
+maybeTutorialInicial();
+

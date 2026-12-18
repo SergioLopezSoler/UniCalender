@@ -2167,3 +2167,142 @@ kbd {
   .paleta-pie { flex-wrap: wrap; gap: 8px 14px; }
   .radar-etiqueta { display: none; }
 }
+/* --- Animaciones suaves --- */
+@keyframes aparecerArriba {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes aparecerSuave {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pulsoSuave {
+  0%,100% { box-shadow: 0 0 0 0 rgba(14,165,233,0); }
+  50% { box-shadow: 0 0 0 8px rgba(14,165,233,.10); }
+}
+
+.vista.activa {
+  animation: aparecerArriba .38s cubic-bezier(.22,1,.36,1) both;
+}
+
+.vista.activa .tarjeta,
+.vista.activa .panel,
+.vista.activa .seccion,
+.vista.activa .bloque-dia,
+.vista.activa .lista-tareas > *,
+.vista.activa .resumen-grid > *,
+.vista.activa .ajustes-grid > *,
+.vista.activa .progreso-grid > * {
+  animation: aparecerArriba .45s cubic-bezier(.22,1,.36,1) both;
+}
+
+.vista.activa .tarjeta:nth-child(2), .vista.activa .panel:nth-child(2),
+.vista.activa .seccion:nth-child(2), .vista.activa .resumen-grid > *:nth-child(2),
+.vista.activa .ajustes-grid > *:nth-child(2), .vista.activa .progreso-grid > *:nth-child(2) { animation-delay: .04s; }
+.vista.activa .tarjeta:nth-child(3), .vista.activa .panel:nth-child(3),
+.vista.activa .seccion:nth-child(3), .vista.activa .resumen-grid > *:nth-child(3),
+.vista.activa .ajustes-grid > *:nth-child(3), .vista.activa .progreso-grid > *:nth-child(3) { animation-delay: .08s; }
+.vista.activa .tarjeta:nth-child(4), .vista.activa .panel:nth-child(4),
+.vista.activa .seccion:nth-child(4), .vista.activa .resumen-grid > *:nth-child(4),
+.vista.activa .ajustes-grid > *:nth-child(4), .vista.activa .progreso-grid > *:nth-child(4) { animation-delay: .12s; }
+
+.tarjeta, .panel, .seccion, .bloque-dia, .tarea, .clase, .evento {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background-color .22s ease;
+}
+.tarjeta:hover, .panel:hover, .bloque-dia:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -28px rgba(14,165,233,.45);
+}
+
+.menu-item.activo {
+  animation: pulsoSuave 2.8s ease-in-out 1;
+}
+
+.btn, .btn-lateral, .btn-refrescar, .menu-item {
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease;
+}
+.btn:active, .btn-lateral:active, .btn-refrescar:active, .menu-item:active {
+  transform: scale(.985);
+}
+
+/* --- Tutorial guiado --- */
+.tutorial-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+}
+.tutorial-fondo[hidden] { display: none !important; }
+.tutorial-fondo:not([hidden]) { pointer-events: auto; }
+
+.tutorial-foco {
+  position: fixed;
+  border-radius: 16px;
+  border: 2px solid rgba(56, 189, 248, .95);
+  box-shadow: 0 0 0 9999px rgba(5, 10, 24, .58), 0 0 0 6px rgba(56,189,248,.18), 0 18px 50px rgba(0,0,0,.28);
+  transition: top .28s ease, left .28s ease, width .28s ease, height .28s ease, opacity .2s ease;
+  pointer-events: none;
+}
+
+.tutorial-card {
+  position: fixed;
+  width: min(380px, calc(100vw - 32px));
+  background: linear-gradient(165deg, rgba(255,255,255,.97), rgba(240,248,255,.94));
+  color: var(--texto);
+  border: 1px solid rgba(96,165,250,.35);
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  box-shadow: 0 28px 70px -24px rgba(2,8,23,.55);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  animation: aparecerArriba .28s cubic-bezier(.22,1,.36,1) both;
+  z-index: 2;
+}
+[data-tema="oscuro"] .tutorial-card {
+  background: linear-gradient(165deg, rgba(30,41,59,.96), rgba(15,23,42,.94));
+}
+
+.tutorial-paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--acento);
+  margin-bottom: 10px;
+  letter-spacing: .2px;
+}
+.tutorial-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.tutorial-card p {
+  margin: 0;
+  color: var(--texto-2);
+  line-height: 1.65;
+  font-size: 14px;
+}
+.tutorial-pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.tutorial-pie .espacio { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vista.activa,
+  .vista.activa .tarjeta,
+  .vista.activa .panel,
+  .vista.activa .seccion,
+  .vista.activa .bloque-dia,
+  .vista.activa .lista-tareas > *,
+  .vista.activa .resumen-grid > *,
+  .vista.activa .ajustes-grid > *,
+  .vista.activa .progreso-grid > *,
+  .tutorial-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
