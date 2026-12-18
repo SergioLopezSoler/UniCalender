@@ -111,7 +111,7 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 
 ## Móvil y sincronización (opcional)
 
-La interfaz es una PWA: se puede instalar en móvil/Android/iOS y en PC desde la URL donde alojes `public/`.
+La interfaz es una PWA: se puede instalar en móvil/Android/iOS y en PC desde **https://sergiolopezsoler.github.io/UniCalender/** (o desde la URL donde alojes `public/`).
 
 Para sincronizar sin que el PC esté encendido:
 
