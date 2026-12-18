@@ -282,7 +282,16 @@ function aviso(mensaje, tipo = '', accion = null) {
   }, accion ? 10000 : tipo === 'error' ? 6500 : 3400);
 }
 
+function modoNubeActivo() {
+  try {
+    return typeof window !== 'undefined' && window.UniCloud && window.UniCloud.signedIn();
+  } catch { return false; }
+}
+
 async function api(ruta, opciones = {}) {
+  if (modoNubeActivo() && window.UniCloudAdapter) {
+    return window.UniCloudAdapter.handle(ruta, opciones || {});
+  }
   const respuesta = await fetch(ruta, {
     headers: { 'Content-Type': 'application/json' },
     ...opciones,
@@ -293,6 +302,15 @@ async function api(ruta, opciones = {}) {
   if (!respuesta.ok) throw new Error(datos.error || `Error ${respuesta.status}`);
   return datos;
 }
+
+window.__uniAplicarEstado = (datos) => {
+  try {
+    estado.datos = datos;
+    estado.normalizado = false;
+    normalizarEstado();
+    pintar();
+  } catch (e) { console.error('sync render', e); }
+};
 
 /* --------------------------------------------------------------- selectores */
 
@@ -388,9 +406,19 @@ function idAleatorioJs() {
 
 async function cargar(silencioso = false) {
   try {
+    if (modoNubeActivo() && window.UniCloudAdapter) {
+      await window.UniCloudAdapter.init();
+    }
     aplicarDatos(await api('/api/estado'));
   } catch (error) {
-    if (!silencioso) aviso(`No se pudo cargar: ${error.message}`, 'error');
+    if (!silencioso) {
+      const c = window.UniCloud;
+      if (c && c.configured() && !c.signedIn()) {
+        aviso('Nube configurada: inicia sesión en "☁ Nube" para sincronizar tus datos.', 'info');
+      } else {
+        aviso(`No se pudo cargar: ${error.message}`, 'error');
+      }
+    }
   }
 }
 
@@ -7043,10 +7071,140 @@ function maybeTutorialInicial() {
   setTimeout(() => iniciarTutorial(false), 700);
 }
 
+function registrarSW() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* sin SW la app sigue funcionando normal */
+    });
+  });
+}
+
+
+/* ------------------------------------------------------------------- nube */
+
+function estadoNubeTexto() {
+  const c = window.UniCloud;
+  if (!c) return 'Nube no disponible.';
+  if (!c.configured()) return 'Sin configurar. Pega la URL y anon key de Supabase.';
+  if (!c.signedIn()) return 'Configurado, pero sin sesión iniciada.';
+  const u = c.user();
+  const base = 'Sesión: ' + (u && u.email ? u.email : u.id);
+  const st = c.status === 'synced' ? ' (sincronizado)'
+    : c.status === 'syncing' ? ' (sincronizando...)'
+    : c.status === 'offline' ? ' (sin conexión, se guardará al volver)'
+    : c.status === 'error' ? ' (error: ' + (c.lastError || '') + ')'
+    : '';
+  return base + st;
+}
+
+function refrescarUiNube() {
+  const c = window.UniCloud;
+  const estado = $('#nube-estado');
+  const info = $('#nube-info');
+  const url = $('#nube-url');
+  const key = $('#nube-key');
+  if (!c) return;
+  if (url && !url.value) url.value = c.supabaseUrl || '';
+  if (key && !key.value) key.value = c.supabaseAnonKey || '';
+  if (estado) estado.textContent = c.status || '';
+  if (info) info.textContent = estadoNubeTexto();
+  const btn = $('#btn-nube');
+  if (btn) {
+    btn.textContent = c.signedIn() ? (c.status === 'offline' ? '☁ Offline' : '☁ Nube') : '☁ Nube';
+    btn.title = estadoNubeTexto();
+  }
+}
+
+async function abrirNube() {
+  const fondo = $('#nube-fondo');
+  if (!fondo) return;
+  refrescarUiNube();
+  fondo.hidden = false;
+}
+function cerrarNube() { const f = $('#nube-fondo'); if (f) f.hidden = true; }
+
+function enlazarNube() {
+  const btn = $('#btn-nube');
+  if (btn) btn.onclick = abrirNube;
+  const cerrar = $('#nube-cerrar');
+  if (cerrar) cerrar.onclick = cerrarNube;
+  const fondo = $('#nube-fondo');
+  if (fondo) fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarNube(); });
+
+  const guardarCfg = $('#nube-guardar-config');
+  if (guardarCfg) guardarCfg.onclick = () => {
+    const c = window.UniCloud;
+    if (!c) return;
+    c.setConfig($('#nube-url').value, $('#nube-key').value);
+    aviso('Configuración de nube guardada.', 'ok');
+    refrescarUiNube();
+  };
+
+  const login = $('#nube-login');
+  if (login) login.onclick = async () => {
+    const c = window.UniCloud; if (!c) return;
+    try {
+      c.setConfig($('#nube-url').value, $('#nube-key').value);
+      await c.signIn($('#nube-email').value.trim(), $('#nube-pass').value);
+      aviso('Sesión iniciada. Sincronizando...', 'ok');
+      refrescarUiNube();
+      if (window.UniCloudAdapter) {
+        await window.UniCloudAdapter.init();
+        await window.UniCloudAdapter.syncNow();
+        aplicarDatos(await api('/api/estado'));
+      }
+      refrescarUiNube();
+    } catch (e) { aviso(e.message, 'error'); refrescarUiNube(); }
+  };
+
+  const reg = $('#nube-registro');
+  if (reg) reg.onclick = async () => {
+    const c = window.UniCloud; if (!c) return;
+    try {
+      c.setConfig($('#nube-url').value, $('#nube-key').value);
+      const r = await c.signUp($('#nube-email').value.trim(), $('#nube-pass').value);
+      if (r && r.access_token) {
+        aviso('Cuenta creada y sesión iniciada.', 'ok');
+        if (window.UniCloudAdapter) { await window.UniCloudAdapter.init(); await window.UniCloudAdapter.syncNow(); aplicarDatos(await api('/api/estado')); }
+      } else {
+        aviso('Cuenta creada. Revisa tu email para confirmar (si está activado) y luego inicia sesión.', 'ok');
+      }
+      refrescarUiNube();
+    } catch (e) { aviso(e.message, 'error'); refrescarUiNube(); }
+  };
+
+  const logout = $('#nube-logout');
+  if (logout) logout.onclick = async () => {
+    const c = window.UniCloud; if (!c) return;
+    await c.signOut();
+    aviso('Sesión cerrada. Vuelves al modo local.', 'ok');
+    refrescarUiNube();
+  };
+
+  const sync = $('#nube-sync');
+  if (sync) sync.onclick = async () => {
+    const c = window.UniCloud; if (!c) return;
+    try {
+      if (!c.signedIn()) return aviso('Inicia sesión primero.', 'error');
+      await window.UniCloudAdapter.syncNow();
+      aplicarDatos(await api('/api/estado'));
+      aviso('Sincronizado.', 'ok');
+      refrescarUiNube();
+    } catch (e) { aviso(e.message, 'error'); refrescarUiNube(); }
+  };
+
+  if (window.UniCloud) window.UniCloud._onStatus = () => refrescarUiNube();
+  refrescarUiNube();
+}
+
 aplicarTemaInicial();
+enlazarNube();
+
 crearBlocDom();
 enlazarInterfaz();
 cargarSiVale();
 enlazarTutorial();
 maybeTutorialInicial();
+registrarSW();
 

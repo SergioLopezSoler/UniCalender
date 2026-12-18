@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>UniCalendario</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
 </head>
@@ -43,6 +48,7 @@
         <button class="btn-lateral" id="btn-buscar" title="Buscar tareas, clases y asignaturas (Ctrl+K)">⌕ Buscar</button>
         <button class="btn-lateral" id="btn-enfoque" title="Temporizador de concentración">◷ Enfoque</button>
       </div>
+      <button class="btn-lateral" id="btn-nube" title="Sincronizar entre dispositivos (nube)">☁ Nube</button>
       <button class="btn-lateral" id="btn-tutorial" title="Ver un tour rápido por la app">? Tutorial</button>
       <button class="btn-refrescar" id="btn-refrescar" title="Volver a descargar el horario y Google Calendar">↻ Refrescar</button>
       <small class="estado-fuente" id="estado-fuente"></small>
@@ -97,6 +103,32 @@
 </div>
 
 
+
+<div class="modal-fondo" id="nube-fondo" hidden>
+  <div class="modal modal-pequena" role="dialog" aria-modal="true" aria-labelledby="nube-titulo">
+    <div class="modal-cabecera">
+      <h2 id="nube-titulo">Nube y sincronización</h2>
+      <button type="button" class="btn-cerrar" id="nube-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <p class="texto-suave" style="margin-top:0">Sincroniza tus datos entre dispositivos (PC/móvil) sin que el PC esté encendido. Usa Supabase (gratis). Tus datos quedan en tu cuenta.</p>
+    <label class="campo">URL de Supabase<input id="nube-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+    <label class="campo">Anon key (pública)<input id="nube-key" type="password" placeholder="eyJ..." autocomplete="off"></label>
+    <div class="modal-pie" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="nube-guardar-config">Guardar config</button>
+      <span id="nube-estado" class="texto-suave"></span>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--borde-suave);margin:14px 0">
+    <label class="campo">Email<input id="nube-email" type="email" placeholder="tu@email.com" autocomplete="username"></label>
+    <label class="campo">Contraseña<input id="nube-pass" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></label>
+    <div class="modal-pie" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primario" id="nube-login">Iniciar sesión</button>
+      <button type="button" class="btn" id="nube-registro">Crear cuenta</button>
+      <button type="button" class="btn" id="nube-logout">Cerrar sesión</button>
+      <button type="button" class="btn" id="nube-sync">Sincronizar ahora</button>
+    </div>
+    <p class="texto-suave" id="nube-info" style="margin-bottom:0"></p>
+  </div>
+</div>
 <div class="tutorial-fondo" id="tutorial-fondo" hidden>
   <div class="tutorial-foco" id="tutorial-foco"></div>
   <div class="tutorial-card" id="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-titulo">
@@ -112,6 +144,9 @@
   </div>
 </div>
 
+<script src="/store-shared.js"></script>
+<script src="/cloud.js"></script>
+<script src="/cloud-adapter.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
