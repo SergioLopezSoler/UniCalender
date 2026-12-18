@@ -70,7 +70,20 @@ function buildServidor() {
 
   // 2) Configuración SEA con los assets de la interfaz.
   const assets = {};
-  for (const nombre of ['index.html', 'app.js', 'styles.css']) {
+  for (const nombre of [
+    'index.html',
+    'app.js',
+    'styles.css',
+    'manifest.webmanifest',
+    'sw.js',
+    'store-shared.js',
+    'cloud.js',
+    'cloud-adapter.js',
+    'icon-192.png',
+    'icon-512.png',
+    'icon-maskable-512.png',
+    'apple-touch-icon.png',
+  ]) {
     assets[`public/${nombre}`] = path.join('public', nombre).replace(/\\/g, '/');
   }
   const config = {

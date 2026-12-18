@@ -13,7 +13,7 @@
 
 ---
 
-UniCalender es una aplicación local (Node.js + frontend en HTML/CSS/JS, sin dependencias externas) para llevar el control del curso y de la semana sin depender de servicios cloud.
+UniCalender es local por defecto (Node.js + frontend en HTML/CSS/JS, sin dependencias externas) para llevar el control del curso y de la semana sin depender de servicios cloud. Opcionalmente puedes activar la sincronización en la nube (Supabase, gratis) para usar la misma app en PC y móvil sin que el PC esté encendido.
 
 Nació como una herramienta personal y está publicada como **open source** para que cualquiera pueda descargarla, configurarla desde cero y usarla con sus propios datos.
 
@@ -26,7 +26,9 @@ Nació como una herramienta personal y está publicada como **open source** para
 - **Gimnasio / rutina semanal**: bloques horarios configurables por día y por semana.
 - **Importación por iCal** (opcional): conecta una URL pública de horario (por ejemplo UAL) o un calendario de Google por URL iCal.
 - **App de escritorio para Windows**: ventana propia (WebView2), sin navegador.
-- **100 % local**: tus datos se guardan en tu máquina, sin cuentas ni publicación en la nube.
+- **100 % local por defecto**: tus datos se guardan en tu máquina, sin cuentas ni publicación en la nube.
+- **App instalable (PWA)** para móvil y PC.
+- **Sincronización opcional** entre dispositivos con Supabase (gratis): mismo calendario en PC y móvil, aunque el PC esté apagado.
 
 ## Inicio rápido
 
@@ -107,6 +109,20 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 }
 ```
 
+## Móvil y sincronización (opcional)
+
+La interfaz es una PWA: se puede instalar en móvil/Android/iOS y en PC desde la URL donde alojes `public/`.
+
+Para sincronizar sin que el PC esté encendido:
+
+1. Crea un proyecto gratis en Supabase y ejecuta `supabase/schema.sql`.
+2. Activa Auth por email y copia la URL del proyecto + anon key (pública).
+3. Aloja la carpeta `public/` en un hosting estático (por ejemplo Cloudflare Pages) y abre la app.
+4. Pulsa **☁ Nube**, pega URL + anon key y crea cuenta / inicia sesión en cada dispositivo.
+5. Los cambios se sincronizan (last-write-wins) y se guardan en IndexedDB para funcionar offline.
+
+El modo local sigue funcionando igual si no configuras la nube. En modo nube, refrescar iCal/semilla/planificación automática se hace desde la app de escritorio local.
+
 ## Aplicación de escritorio (Windows)
 
 La app de escritorio usa una ventana nativa (WebView2) y un servidor local interno. No necesita Node.js instalado.
@@ -154,9 +170,9 @@ UniCalender/
 
 ## Privacidad
 
-- No incluye datos personales.
-- No hay cuentas, tokens ni publicación en la nube: los feeds iCal son opcionales y se guardan solo en tu equipo.
-- El estado se guarda en local (`data/` o `%APPDATA%\UniCalender` en modo app).
+- El modo local no incluye datos personales ni cuentas: los feeds iCal son opcionales y se guardan solo en tu equipo.
+- El estado local se guarda en `data/` o `%APPDATA%\UniCalender` en modo app.
+- El modo nube es opcional: usa tu propia cuenta de Supabase y RLS para que solo tú veas tus datos (consulta `supabase/README.md`).
 - Revisa tu `config.json` antes de compartir nada: los feeds iCal pueden contener URLs privadas.
 
 ## Tecnologías

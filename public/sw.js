@@ -2,18 +2,18 @@
    La API (/api/*) siempre va a red para no servir datos viejos. */
 const VERSION = 'unicalender-v2';
 const SHELL = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/app.js',
-  '/store-shared.js',
-  '/cloud.js',
-  '/cloud-adapter.js',
-  '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-  '/apple-touch-icon.png',
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './store-shared.js',
+  './cloud.js',
+  './cloud-adapter.js',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -49,10 +49,10 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           const copia = res.clone();
-          caches.open(VERSION).then((cache) => cache.put('/index.html', copia));
+          caches.open(VERSION).then((cache) => cache.put('./index.html', copia));
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }

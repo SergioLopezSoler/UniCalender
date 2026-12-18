@@ -7074,7 +7074,7 @@ function maybeTutorialInicial() {
 function registrarSW() {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
       /* sin SW la app sigue funcionando normal */
     });
   });
