@@ -14,6 +14,7 @@ const RAIZ = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(RAIZ, 'public', 'index.html'), 'utf8');
 const JS = fs.readFileSync(path.join(RAIZ, 'public', 'app.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(RAIZ, 'public', 'styles.css'), 'utf8');
+const SW = fs.readFileSync(path.join(RAIZ, 'public', 'sw.js'), 'utf8');
 
 test('el HTML declara charset utf-8, para que las tildes se vean bien', () => {
   assert.match(HTML, /<meta\s+charset=["']utf-8["']/i);
@@ -159,4 +160,11 @@ test('el HTML no incrusta datos del usuario: todo viene de la API', () => {
 test('el CSS es utilizable en movil: hay consultas de medios y unidades relativas', () => {
   assert.match(CSS, /@media/, 'sin @media no se adapta');
   assert.match(CSS, /rem|%|clamp\(/, 'debe usar unidades relativas');
+});
+
+test('la PWA se actualiza sola sin borrar los datos del usuario', () => {
+  assert.match(SW, /const VERSION = 'unicalender-v1\.3\.1'/, 'la version de la cache debe cambiar con la release');
+  assert.match(SW, /deRed\(req\)\.catch\(\(\) => caches\.match\(req\)\)/, 'los assets van a la red y solo usan la cache si falla');
+  assert.doesNotMatch(SW, /caches\.match\(req\)\.then\(\(cached\) => \{\s*if \(cached\) return cached/, 'no se puede servir el JS viejo desde la cache');
+  assert.doesNotMatch(SW, /indexedDB/, 'el service worker no debe tocar los datos guardados en IndexedDB');
 });

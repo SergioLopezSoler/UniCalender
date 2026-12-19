@@ -1,6 +1,6 @@
 /* UniCalender service worker: cachea la interfaz para instalar como PWA.
    La API (/api/*) siempre va a red para no servir datos viejos. */
-const VERSION = 'unicalender-v2';
+const VERSION = 'unicalender-v1.3.1';
 const SHELL = [
   './',
   './index.html',
@@ -43,30 +43,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Red primero y guardo la copia; si falla, uso la caché. Así una release
+  // nueva se ve al recargar sin tener que borrar datos a mano.
+  function deRed(req, clave) {
+    return fetch(req).then((res) => {
+      if (res && res.status === 200) {
+        const copia = res.clone();
+        caches.open(VERSION).then((cache) => cache.put(clave || req, copia));
+      }
+      return res;
+    });
+  }
+
   // Navegación: red primero, fallback a la app cacheada.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copia = res.clone();
-          caches.open(VERSION).then((cache) => cache.put('./index.html', copia));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
+      deRed(req, './index.html').catch(() => caches.match('./index.html'))
     );
     return;
   }
 
-  // Assets estáticos: cache primero.
+  // Assets estáticos: red primero, caché solo como respaldo (offline).
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (!res || res.status !== 200) return res;
-        const copia = res.clone();
-        caches.open(VERSION).then((cache) => cache.put(req, copia));
-        return res;
-      });
-    })
+    deRed(req).catch(() => caches.match(req))
   );
 });
