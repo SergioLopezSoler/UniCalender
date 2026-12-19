@@ -987,6 +987,9 @@ function crearServidor({ dirRaiz, dirDatos, dirPublic: dirPublicOpt, dirCache, l
             return;
           }
         }
+        if ('institucion' in cuerpo) {
+          siguiente.institucion = String(cuerpo.institucion || '').trim().slice(0, 60);
+        }
         for (const clave of ['modoVentana', 'navegador', 'refrescoMinutos', 'ualUrl', 'googleIcalUrl']) {
           if (clave in cuerpo && clave !== 'puerto' && clave !== 'zona') siguiente[clave] = cuerpo[clave];
         }

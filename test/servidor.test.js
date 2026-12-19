@@ -768,6 +768,20 @@ test('la meta de horas semanales se guarda, valida y sale en /api/estado', async
   assert.strictEqual(mala.datos.config.metaHorasSemana, 42);
 });
 
+test('el nombre personalizable del calendario se guarda recortado', async (t) => {
+  const fx = await servirFixture();
+  t.after(() => fx.servidor.close());
+  const m = await montar({ ualUrl: fx.url });
+  t.after(m.cerrar);
+
+  const r = await m.pedir('/api/config', { method: 'PUT', cuerpo: { institucion: '  Mi calendario  ' } });
+  assert.strictEqual(r.estado, 200);
+  assert.strictEqual(r.datos.config.institucion, 'Mi calendario');
+
+  const leida = JSON.parse(fs.readFileSync(path.join(m.dirRaiz, 'data', 'config.json'), 'utf8'));
+  assert.strictEqual(leida.institucion, 'Mi calendario');
+});
+
 test('la URL privada de Google nunca sale entera por la API ni se pisa al guardar', async (t) => {
   const fx = await servirFixture();
   t.after(() => fx.servidor.close());

@@ -143,7 +143,12 @@
 
       // CONFIG
       if (p === '/api/config' && metodo === 'PUT') {
-        this.store.guardarConfig(normalizarConfig(cuerpo || {}));
+        // Fusiona: el frontend envia solo el campo cambiado (nombre, URL...).
+        const cfg = normalizarConfig({ ...(this.store.config || {}), ...(cuerpo || {}) });
+        if (typeof cfg.googleIcalUrl === 'string' && cfg.googleIcalUrl.includes('•')) {
+          cfg.googleIcalUrl = (this.store.config && this.store.config.googleIcalUrl) || '';
+        }
+        this.store.guardarConfig(cfg);
         await this.persistNow();
         return clone({ config: this.store.config });
       }
@@ -302,7 +307,7 @@
 
       // Operaciones que requieren servidor/local
       if (p === '/api/refrescar' && metodo === 'POST') {
-        return bad('En modo nube no se puede refrescar el calendario UAL/Google desde el navegador (CORS). Usa la app de escritorio para refrescar y se sincronizará.');
+        return bad('En modo nube no se puede refrescar el calendario de tu universidad/Google desde el navegador (CORS). Usa la app de escritorio para refrescar y se sincronizará.');
       }
       if (p === '/api/semilla' && metodo === 'POST') return bad('La semilla automática está disponible en la app de escritorio/local.');
       if (p === '/api/plan-estudio' && metodo === 'POST') return bad('La planificación automática está disponible en la app de escritorio/local.');

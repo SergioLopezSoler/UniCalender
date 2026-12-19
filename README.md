@@ -24,7 +24,7 @@ Nació como una herramienta personal y está publicada como **open source** para
 - **Seguimiento de estudio**: horas, metas semanales y progreso por asignatura.
 - **Tareas, exámenes y notas** para organizar el trabajo pendiente.
 - **Gimnasio / rutina semanal**: bloques horarios configurables por día y por semana.
-- **Importación por iCal** (opcional): conecta una URL pública de horario (por ejemplo UAL) o un calendario de Google por URL iCal.
+- **Importación por iCal** (opcional): conecta una URL pública de horario (por ejemplo el de tu universidad) o un calendario de Google por URL iCal.
 - **App de escritorio para Windows**: ventana propia (WebView2), sin navegador.
 - **100 % local por defecto**: tus datos se guardan en tu máquina, sin cuentas ni publicación en la nube.
 - **App instalable (PWA)** para móvil y PC.
@@ -84,7 +84,7 @@ Al arrancar, la app crea la carpeta `data/` para guardar tu estado. **`data/` y 
 Todo se puede adaptar desde la propia app (o desde `config.json`):
 
 - **Asignaturas**: añade las tuyas con nombre, abreviatura, color y semestre.
-- **Horario / calendario**: importa un feed iCal (UAL, Google Calendar u otro) o trabaja en local.
+- **Horario / calendario**: importa un feed iCal (de tu universidad, Google Calendar u otro) o trabaja en local.
 - **Metas de estudio**: define tu objetivo de horas semanales.
 - **Gimnasio**: configura franjas y días a tu rutina (vacío por defecto).
 - **Tareas, notas y seguimiento**: se guardan localmente en `data/`.
