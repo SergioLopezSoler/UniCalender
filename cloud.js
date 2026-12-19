@@ -7,6 +7,11 @@
 
   const LS_KEY = 'unicalender_cloud';
 
+  // Configuración pública del proyecto gratuito de UniCalender. La anon key
+  // es pública: la seguridad la garantiza RLS (auth.uid() = user_id).
+  const SUPABASE_URL = 'https://tnvweqfgdxpbtrivkpys.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_AmghlO594I0AinVWCn3wTw_dBSWH77y';
+
   function loadLocalConfig() {
     try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch { return null; }
   }
@@ -55,8 +60,8 @@
   class Cloud {
     constructor() {
       const saved = loadLocalConfig() || {};
-      this.supabaseUrl = (saved.supabaseUrl || '').replace(/\/+$/, '');
-      this.supabaseAnonKey = saved.supabaseAnonKey || '';
+      this.supabaseUrl = (saved.supabaseUrl || SUPABASE_URL).replace(/\/+$/, '');
+      this.supabaseAnonKey = saved.supabaseAnonKey || SUPABASE_ANON_KEY;
       this.session = saved.session || null; // {access_token, refresh_token, user}
       this.deviceId = saved.deviceId || uid();
       this.status = 'local'; // local | signed-out | syncing | synced | error | offline
