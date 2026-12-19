@@ -1,6 +1,7 @@
 'use strict';
 
 const ZONA = 'Europe/Madrid';
+const VERSION_APP = '1.3.1';
 
 const estado = {
   datos: null,
@@ -499,7 +500,7 @@ function pintar() {
   const et = $('#estado-fuente');
   if (ual.ok === false && ual.error) {
     et.className = 'estado-fuente error';
-    et.textContent = `⚠ UAL: ${ual.error}`;
+    et.textContent = `⚠ Horario: ${ual.error}`;
   } else {
     et.className = 'estado-fuente';
     const cuando = estado.datos.eventosActualizados
@@ -507,7 +508,7 @@ function pintar() {
       : 'sin datos';
     const g = fuente.google;
     const extra = g && g.sinConfigurar ? ' · Google sin conectar' : g && g.ok === false ? ' · Google con error' : '';
-    et.textContent = `UAL ${ual.usados ?? 0} eventos · ${cuando}${extra}`;
+    et.textContent = `Universidad: ${ual.usados ?? 0} eventos · ${cuando}${extra}`;
   }
 
   $$('.vista').forEach((v) => v.classList.remove('activa'));
@@ -5307,6 +5308,12 @@ function pintarAjustes() {
           </div>
           <p class="pista">Se guarda en este dispositivo y se aplica al instante.</p>
         </div>
+        <div class="campo">
+          <label for="nombre-calendario">Nombre de tu calendario</label>
+          <input type="text" id="nombre-calendario" maxlength="60" value="${esc(c.institucion || '')}" placeholder="Tu calendario">
+          <p class="pista">Aparece debajo del 🎓 en la barra lateral. Se guarda y se sincroniza si usas la nube.</p>
+          <button class="btn btn-primario" id="guardar-nombre">Guardar nombre</button>
+        </div>
       </div>
     </div>
 
@@ -5329,9 +5336,19 @@ function pintarAjustes() {
         ${
           fuentes.ual?.sinConfigurar
             ? `<strong>Horario del centro (opcional)</strong> — sin configurar. Si tu universidad publica un iCal público, pégalo más abajo; si no, puedes crear las clases a mano. Estado: <span style="color:var(--bien)">sin configurar</span>.`
-            : `<strong>Horario del centro</strong> — público, sin contraseña (por ejemplo <code>app.ual.es/api/academico</code>). Se filtran las ${asignaturas().length} asignaturas que has marcado. Estado:
+            : `<strong>Horario del centro</strong> — público, sin contraseña (por ejemplo <code>https://mi-universidad.es/horario.ics</code>). Se filtran las ${asignaturas().length} asignaturas que has marcado. Estado:
         ${fuentes.ual?.ok ? `<span style="color:var(--bien)">correcto (${fuentes.ual.usados} eventos)</span>` : `<span style="color:var(--aviso)">${esc(fuentes.ual?.error || 'sin datos')}</span>`}.`
         }
+      </div>
+
+      <div class="tarjeta">
+        <h3>Horario de tu universidad <small>${c.ualUrl ? 'conectado' : 'sin configurar'}</small></h3>
+        <div class="campo">
+          <label for="url-universidad">URL pública del iCal (solo lectura)</label>
+          <input type="text" id="url-universidad" value="${esc(c.ualUrl || '')}" placeholder="https://mi-universidad.es/horario.ics">
+          <p class="pista">Pega el enlace iCal público que publica tu centro. Las clases se filtran por tus asignaturas activas. Si no tienes, créalas a mano.</p>
+        </div>
+        <button class="btn btn-primario" id="guardar-url-universidad">Guardar y recargar</button>
       </div>
 
       <div class="tarjeta">
@@ -5389,7 +5406,7 @@ function pintarAjustes() {
           <div class="campo">
             <label for="refresco">Actualizar el horario cada X minutos</label>
             <input type="text" id="refresco" value="${esc(c.refrescoMinutos)}" inputmode="numeric">
-            <p class="pista">Mínimo 5. Con 30 va bien: la UAL publica los cambios con pocas horas de margen.</p>
+            <p class="pista">Mínimo 5. Con 30 va bien: tu universidad publica los cambios con pocas horas de margen.</p>
           </div>
           <button class="btn btn-primario" id="guardar-comportamiento">Guardar</button>
         </div>
@@ -5432,7 +5449,7 @@ function pintarAjustes() {
       <div class="tarjeta">
         <p class="pista" style="margin-top:0">
           Pincha cualquier clase del calendario y puedes esconderla: <strong>para siempre</strong> o <strong>solo esta semana</strong>.
-          No se borra nada de Google ni de la UAL, simplemente deja de salir aquí.
+          No se borra nada de Google ni de tu universidad, simplemente deja de salir aquí.
         </p>
         <div id="lista-ignorados"></div>
       </div>
@@ -5445,10 +5462,15 @@ function pintarAjustes() {
         del curso, así que no ve tareas, notas ni foros. Si consigues el enlace iCal de un curso en Moodle
         (Calendario → Exportar → iCalendar) se puede añadir como fuente más.
         <br><br>
-        <strong>Los exámenes y entregas no están.</strong> El feed de la UAL solo trae clases: no contiene
+        <strong>Los exámenes y entregas no están.</strong> El feed de tu universidad solo trae clases: no contiene
         ningún evento de examen ni de entrega del curso 26-27. Añádelos tú como tareas de tipo
         "Examen" o "Entrega" en cuanto tengas las fechas, o dime cuáles son y los creo.
       </div>
+    </div>
+
+    <div class="seccion">
+      <h2>Acerca de</h2>
+      <div class="caja-info">UniCalendario v${VERSION_APP} · local por defecto · sincronización opcional con Supabase.</div>
     </div>`;
 
   $('#guardar-ical').onclick = async () => {
@@ -5459,12 +5481,34 @@ function pintarAjustes() {
     }
     try {
       await mutar('/api/config', 'PUT', { googleIcalUrl: valor });
-      await api('/api/refrescar', { method: 'POST' });
+      if (!modoNubeActivo()) await api('/api/refrescar', { method: 'POST' });
       await cargar(true);
       aviso('Google Calendar actualizado', 'bien');
     } catch {
       /* mutar ya avisa */
     }
+  };
+
+  $('#guardar-url-universidad').onclick = async () => {
+    const valor = $('#url-universidad').value.trim();
+    if (valor && !/^https?:\/\//i.test(valor)) {
+      aviso('Esa no parece una URL. Debe empezar por https://', 'error');
+      return;
+    }
+    try {
+      await mutar('/api/config', 'PUT', { ualUrl: valor });
+      if (!modoNubeActivo()) await api('/api/refrescar', { method: 'POST' });
+      await cargar(true);
+      aviso('Horario de tu universidad actualizado', 'bien');
+    } catch {
+      /* mutar ya avisa */
+    }
+  };
+
+  $('#guardar-nombre').onclick = async () => {
+    const valor = $('#nombre-calendario').value.trim();
+    await mutar('/api/config', 'PUT', { institucion: valor }, 'Nombre guardado');
+    pintarCabecera();
   };
 
   $$('[data-asig]').forEach((c) => {
@@ -6019,14 +6063,14 @@ function abrirModalAsignatura(a) {
         <div class="campo">
           <label for="a-tipo">Tipo de asignatura</label>
           <select id="a-tipo" name="tipo">
-            <option value="campus" ${!a || a.tipo !== 'externa' ? 'selected' : ''}>Del campus (UAL) · tiene clases en el horario</option>
+            <option value="campus" ${!a || a.tipo !== 'externa' ? 'selected' : ''}>Del campus (tu universidad) · tiene clases en el horario</option>
             <option value="externa" ${a && a.tipo === 'externa' ? 'selected' : ''}>Externa · no tiene clases, solo tareas y notas</option>
           </select>
-          <p class="pista">${a && a.tipo === 'externa' ? 'No tiene clases en el feed de la UAL, asi que no genera ni repite tareas ni repasos automaticamente.' : 'Si eliges "Externa", ponle un enlace para entrar a su aula virtual desde aqui.'}</p>
+          <p class="pista">${a && a.tipo === 'externa' ? 'No tiene clases en el feed de tu universidad, asi que no genera ni repite tareas ni repasos automaticamente.' : 'Si eliges "Externa", ponle un enlace para entrar a su aula virtual desde aqui.'}</p>
         </div>
         <div class="campo">
           <label for="a-enlace">Enlace <small>(aula virtual, repositorio...)</small></label>
-          <input type="url" id="a-enlace" name="enlace" value="${esc(a ? a.enlace || '' : '')}" placeholder="https://moodle.ual.es/…">
+          <input type="url" id="a-enlace" name="enlace" value="${esc(a ? a.enlace || '' : '')}" placeholder="https://moodle.tu-universidad.es/…">
           <p class="pista">Opcional. Pinchar el enlace de la tarjeta de la asignatura lo abrira en el navegador.</p>
         </div>
       </div>
@@ -6130,7 +6174,7 @@ async function borrarAsignatura(a) {
         <li>Sus tareas <strong>automáticas</strong> se borran (puedes regenerarlas luego desde la semilla).</li>
         <li>Las tareas tuyas <strong>se conservan</strong> y se quedan sin asignatura${pendientes ? ` · ${pendientes} sin hacer` : ''}.</li>
         <li>Sus objetivos se quedan sin asignatura.</li>
-        <li>Las clases que vienen del feed de la UAL dejarán de mostrarse.</li>
+        <li>Las clases que vienen del feed de tu universidad dejarán de mostrarse.</li>
       </ul>`,
     boton: 'Sí, borrar para siempre',
   });
@@ -6193,7 +6237,7 @@ function abrirModalTarea(t, prefill = {}) {
           <label><input type="radio" name="alcance" value="esta" checked> Solo esta semana</label>
           <label><input type="radio" name="alcance" value="todas"> Todas las próximas (hasta fin de curso)</label>
         </div>
-        <p class="pista">Las tareas repetidas se crean una por semana, mismo día y hora, hasta la última clase del calendario UAL. Cada una se puede editar o borrar por separado; hay un botón para quitar las siguientes.</p>
+        <p class="pista">Las tareas repetidas se crean una por semana, mismo día y hora, hasta la última clase del calendario de tu universidad. Cada una se puede editar o borrar por separado; hay un botón para quitar las siguientes.</p>
       </div>
       ` : t.serieId ? `
       <div class="campo">
@@ -6489,7 +6533,7 @@ function abrirModalClase(ev) {
         <button type="button" class="btn-bloque" data-ignorar="siempre">Para siempre</button>
         <button type="button" class="btn-bloque" data-ignorar="semana">Solo esta semana</button>
       </div>
-      <p class="pista">No se borra de Google ni de la UAL: simplemente deja de salir en esta app. Puedes devolverlo desde Ajustes.</p>
+      <p class="pista">No se borra de Google ni de tu universidad: simplemente deja de salir en esta app. Puedes devolverlo desde Ajustes.</p>
     `,
     alEnviar: async () => {
       cerrarModal();
@@ -6650,7 +6694,7 @@ function comandosDisponibles() {
     { icono: '▤', etiqueta: 'Ir a Progreso', detalle: 'Horas, notas, racha y constancia', accion: () => { estado.vista = 'progreso'; pintar(); } },
     { icono: '⚙', etiqueta: 'Ir a Ajustes', detalle: 'Tema, fuentes y mantenimiento', accion: () => { estado.vista = 'ajustes'; pintar(); } },
     { icono: '◷', etiqueta: 'Abrir modo enfoque', detalle: 'Temporizador de concentración', accion: abrirEnfoque },
-    { icono: '↻', etiqueta: 'Refrescar horario', detalle: 'Volver a descargar UAL y Google', accion: () => { const b = $('#btn-refrescar'); if (b) b.click(); } },
+    { icono: '↻', etiqueta: 'Refrescar horario', detalle: 'Volver a descargar tu universidad y Google', accion: () => { const b = $('#btn-refrescar'); if (b) b.click(); } },
   ];
   acciones.push(
     { icono: '+', etiqueta: 'Nueva tarea', detalle: 'Apuntar algo para hoy o para otro día', accion: () => abrirModalTarea(null) },
@@ -6899,14 +6943,48 @@ function pasosTutorial() {
   return [
     {
       selector: '.marca',
-      titulo: 'Bienvenido a UniCalender',
-      texto: 'Este es tu calendario personal para organizar el estudio. Te enseño en un minuto qué hace cada parte.',
+      titulo: '¡Hola! Bienvenido a UniCalendario 🎓',
+      texto: 'Este es tu espacio para organizar clases, tareas y estudio. Por defecto todo se guarda en este equipo: sin cuentas ni publicación en la nube. Te lo enseño en un minuto.',
+    },
+    {
+      selector: '#btn-nube',
+      titulo: 'Conectar el móvil (opcional)',
+      texto: 'Pulsa ☁ Nube → Crear cuenta con email y contraseña; después Inicia sesión con lo mismo en el móvil o en otro PC. Así ves el mismo calendario aunque este ordenador esté apagado. Sin cuenta, la app sigue siendo 100 % local.',
     },
     {
       selector: '.menu-item[data-vista="calendario"]',
       vista: 'calendario',
       titulo: 'Calendario',
       texto: 'Aquí ves tu semana, mes o año. Puedes crear tareas pinchando en un hueco y revisar tus clases y entregas.',
+    },
+    {
+      selector: '.menu-item[data-vista="tareas"]',
+      vista: 'tareas',
+      titulo: 'Primero tus asignaturas',
+      texto: 'Crea tus asignaturas aquí: nombre, color y semestre. Después puedes entrar en cada una para ver sus temas y tareas.',
+    },
+    {
+      selector: '#btn-anadir',
+      vista: 'calendario',
+      titulo: 'Tareas a mano',
+      texto: 'Pulsa «+ Añadir» (o la tecla N) para crear una tarea: título, asignatura, fecha, hora, duración y prioridad. También puedes pinchar directamente en un hueco del calendario.',
+    },
+    {
+      selector: '#sembrar2',
+      vista: 'ajustes',
+      titulo: 'Tareas en grandes bloques',
+      texto: 'En Ajustes, «Regenerar desde el horario» crea de golpe objetivos y repasos a partir de tus clases. Marca «auto»: no toca las tareas que has escrito tú y puedes borrarlas todas de una vez.',
+    },
+    {
+      selector: '#url-universidad',
+      vista: 'ajustes',
+      titulo: 'El horario de tu universidad',
+      texto: 'Pega aquí la URL iCal pública de tu centro (o usa Google Calendar) y guarda: las clases se filtran por tus asignaturas activas. Con ↻ Refrescar traes los cambios. En modo nube, refrescar se hace desde la app de escritorio.',
+    },
+    {
+      selector: '#marca-sub',
+      titulo: 'Tu calendario, a tu gusto',
+      texto: 'En Ajustes → Apariencia puedes cambiar el nombre que aparece aquí arriba: «Mi calendario», «2º DAW», lo que quieras. El nombre se guarda y también se sincroniza si usas la nube.',
     },
     {
       selector: '.menu-item[data-vista="hoy"]',
@@ -6919,12 +6997,6 @@ function pasosTutorial() {
       vista: 'metas',
       titulo: 'Metas',
       texto: 'Define objetivos grandes y hábitos de estudio. Sirve para ver el rumbo, no solo las tareas sueltas.',
-    },
-    {
-      selector: '.menu-item[data-vista="tareas"]',
-      vista: 'tareas',
-      titulo: 'Asignaturas',
-      texto: 'Organiza tus tareas por asignatura y por tema. Desde aquí puedes entrar al detalle de cada materia.',
     },
     {
       selector: '.menu-item[data-vista="progreso"]',
@@ -6940,13 +7012,13 @@ function pasosTutorial() {
     {
       selector: '#btn-refrescar',
       titulo: 'Refrescar horario',
-      texto: 'Si conectas un calendario iCal (UAL o Google), este botón vuelve a descargar los cambios. Tus datos se guardan en local.',
+      texto: 'Si conectas un iCal de tu universidad o Google, este botón vuelve a descargar los cambios. Tus datos se guardan en local.',
     },
     {
       selector: '.contenido',
-      vista: 'calendario',
+      vista: 'ajustes',
       titulo: 'Todo listo',
-      texto: 'Puedes volver a ver este tutorial cuando quieras desde el botón "? Tutorial". Ya puedes empezar a personalizar tu calendario.',
+      texto: 'Puedes volver a ver este tutorial cuando quieras desde el botón "? Tutorial". En Ajustes está el nombre de tu calendario y la versión de la app. ¡A por la semana!',
     },
   ];
 }

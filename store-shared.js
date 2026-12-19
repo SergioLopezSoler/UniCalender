@@ -715,7 +715,7 @@ class Store {
   }
 
   /**
-   * Alta de una asignatura a mano. Las que vienen del feed de la UAL tambien se
+   * Alta de una asignatura a mano. Las que vienen del feed de la universidad tambien se
    * pueden editar y borrar desde aqui, asi que no damos por hecho de donde salio.
    */
   crearAsignatura(datos) {
@@ -1129,7 +1129,7 @@ function colorValida(valor, indice = 0) {
  * Enlace de una asignatura (aula virtual, repositorio...). Solo se admiten http y
  * https: se pinta en un href y no queremos que un "javascript:" acabe ejecutandose
  * al pincharlo. Si le falta el esquema le ponemos https://, que es lo que espera
- * el 99% de la gente que escribe "moodle.ual.es".
+ * el 99% de la gente que escribe "moodle.mi-universidad.es".
  */
 function urlValida(valor) {
   const texto = String(valor || '').trim();
