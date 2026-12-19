@@ -113,13 +113,15 @@ Todo se puede adaptar desde la propia app (o desde `config.json`):
 
 La interfaz es una PWA: se puede instalar en móvil/Android/iOS y en PC desde **https://sergiolopezsoler.github.io/UniCalender/** (o desde la URL donde alojes `public/`).
 
+La sincronización ya está configurada en el proyecto gratuito de Supabase (URL y anon key pública incluidas en la app; no hay que pegarlas).
+
 Para sincronizar sin que el PC esté encendido:
 
-1. Crea un proyecto gratis en Supabase y ejecuta `supabase/schema.sql`.
-2. Activa Auth por email y copia la URL del proyecto + anon key (pública).
-3. Aloja la carpeta `public/` en un hosting estático (por ejemplo Cloudflare Pages) y abre la app.
-4. Pulsa **☁ Nube**, pega URL + anon key y crea cuenta / inicia sesión en cada dispositivo.
-5. Los cambios se sincronizan (last-write-wins) y se guardan en IndexedDB para funcionar offline.
+1. Abre la PWA (URL de arriba) o la app de escritorio.
+2. Pulsa **☁ Nube**, crea cuenta (email + contraseña) e inicia sesión en cada dispositivo.
+3. Los cambios se sincronizan (last-write-wins) y se guardan en IndexedDB para funcionar offline.
+
+Si prefieres usar tu propio proyecto, consulta `supabase/README.md`.
 
 El modo local sigue funcionando igual si no configuras la nube. En modo nube, refrescar iCal/semilla/planificación automática se hace desde la app de escritorio local.
 

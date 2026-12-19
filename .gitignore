@@ -19,3 +19,6 @@ desktop/obj/
 
 # Build del ejecutable (se publica en GitHub Releases)
 dist/
+
+# Temporal del CLI de Supabase
+supabase/.temp/
